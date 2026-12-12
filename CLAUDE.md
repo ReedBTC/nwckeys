@@ -156,9 +156,9 @@ export JAVA_HOME=$(ls -d ~/.jdks/jdk-21* | head -1) ANDROID_HOME=~/android-sdk
   clipboard so the add screen can be driven by hand.
 - Stop the emulator and run `./gradlew --stop` when finished.
 
-## Protocol facts, checked against the specs on 2026-10-04
+## Protocol facts, checked against the specs on 2026-10-04 and again on 2026-12-12
 
-Re-check before M3; the spec moved twice in 2026.
+The NIP-47 core has not changed since 2026-08-01. The extensions repo has.
 
 - **NIP-47 was cut down to a core on 2026-08-01** (nips #2419). The core is
   three event kinds (info 13194, request 23194, response 23195) and five
@@ -167,10 +167,17 @@ Re-check before M3; the spec moved twice in 2026.
   `github.com/nostr-wallet-connect/nwc` (02 notifications, 03 hold invoices,
   04 keysend, 05 transaction history, 06 metadata, 07 deep links, 08
   client-initiated connections, 09 payment lookup, 12 BOLT12, 321 BIP-321).
-- **`get_budget` is in no merged spec.** It is an open proposal there (PR #7,
-  "NWC-13", opened 2026-09-11). Wallets that answer it do so by convention.
-  "This wallet doesn't report a budget" is a normal state in the UI, not an
-  error.
+- **`get_budget` is extension NWC-13, merged 2026-10-20** (nwc PR #7), still
+  marked `draft` `optional`. A wallet that supports it lists it in the info
+  event and in `get_info`'s `methods`, and should list `13` in `extensions`.
+  An empty `result` means no budget is configured, which is different from a
+  budget of zero. Amounts are millisatoshis. `NOT_IMPLEMENTED` and
+  `RESTRICTED` are normal answers. "This wallet doesn't report a budget" is a
+  normal state in the UI, not an error.
+- **A client-side revoke is proposed, not merged:** `logout` (nwc PR #13,
+  opened 2026-11-04, "NWC-XX"). The client asks the wallet to revoke the
+  connection that signs the request. It is not read-only, so it is outside the
+  hard lines until Reed decides otherwise (a Milestone 4 question).
 - **Encryption** is negotiated from the info event's `encryption` tag
   (`nip44_v2 nip04`, space-separated). No tag means NIP-04 only. The request
   carries its own `encryption` tag. Prefer NIP-44.
@@ -182,6 +189,6 @@ Re-check before M3; the spec moved twice in 2026.
   public key has no wallet connected") is the spec's answer for a dead secret.
   **Silence proves nothing**: a revoked secret and an offline wallet can look
   the same from the outside. Never report silence as "revoked".
-- **No client-side revoke exists**, and nothing in the protocol says which apps
-  hold a secret. Revocation happens in the wallet; "used in" is a list the user
-  keeps.
+- **No client-side revoke exists in any merged spec** (see `logout` above), and
+  nothing in the protocol says which apps hold a secret. Revocation happens in
+  the wallet; "used in" is a list the user keeps.

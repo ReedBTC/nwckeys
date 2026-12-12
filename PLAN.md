@@ -222,8 +222,8 @@ installing. Its usage analytics are off.
   decides how often you see "Revoked" versus "No answer". Measured at M3.
 - **Whether the clipboard reliably clears while the app is in the background.**
   Android permits it in principle. Tested on your phone at M2.
-- **`get_budget` coverage.** It is in no finished spec; it is a proposal opened
-  2026-09-11. Wallets that support it do so by convention.
+- **`get_budget` coverage.** It became extension NWC-13 on 2026-10-20, still
+  marked draft and optional. Which wallets answer it is measured at M3.
 - **Exact tool versions.** The versions in `DEPENDENCIES.md` are what was
   current on 2026-10-04 and get confirmed when the first build runs.
 
@@ -428,10 +428,127 @@ Still to be measured on the Pixel 6a: the round count the calibration picks,
 how the real fingerprint sensor and secure chip behave, and the clipboard clear
 on real hardware.
 
+## Milestone 3: the plan
+
+Proposed 2026-12-12; waiting for Reed's go. At the end you can check one
+connection or all of them and see, for each, an honest status, the methods it
+is allowed, its balance, and its budget where the wallet reports one.
+
+The Milestone 2 phone checks can run while this is built. Anything they turn up
+is fixed first.
+
+### What the spec check found (2026-12-12)
+
+- **The NIP-47 core is unchanged** since it was cut down on 2026-08-01.
+- **`get_budget` is now a merged extension, NWC-13** (2026-10-20), no longer
+  only a proposal. It is still marked draft and optional. It settles two
+  details this milestone needs: an empty answer means "no budget set", which
+  is not the same as a budget of zero, and amounts are in millisatoshis.
+- **A revoke method is proposed but not merged:** `logout` (NWC PR #13, opened
+  2026-11-04) would let an app ask the wallet to revoke the connection it signs
+  with. It would make rotation much better. It is not a read-only request, so
+  it stays out of this milestone and is a question for you at Milestone 4.
+
+### 1. Which Quartz release (decision 12, yours)
+
+The plan pinned Quartz 1.16.0 (2026-09-17). Since then Quartz has published
+about 30 releases and moved to version 2. The newest is 2.15.1 (2026-11-04).
+
+| | 1.16.0 | 2.15.1 |
+|---|---|---|
+| Libraries it brings | 20 | 17. Jackson and the chess library are gone |
+| Signing (the part that matters most) | ACINQ's libsecp256k1 | The same |
+| Hashing used by NIP-44 | A small library at version 0.0.4 | A new library by Quartz's author, crypto-kmp, created 2026-10-20. Most of its commits are AI-written. It runs the standard published test vectors (Project Wycheproof, NIST), and on Android it hands most work to the phone's own crypto |
+| `get_budget`, info event, encryption tags | Yes | Yes |
+
+**Recommendation: 2.15.1.** Fewer suppliers, and the hashing moves from a
+version-0.0.4 library to the phone's own implementation for most operations.
+The cost is a seven-week-old crypto library in the NIP-44 path. Either way the
+app's own tests run the published NIP-44 test vectors against the pinned
+release, I read its wallet-connect code before pinning it, and later releases
+are not taken without reading the changes.
+
+### 2. One door to the network
+
+- The app gains exactly one permission: internet access.
+- One file opens network connections, and only to `wss://` relays taken from
+  a stored connection string. Nothing else in the app can reach the network.
+- In the same change, the build check that forbids networking is replaced by
+  the one-door rule: it fails the build if network code appears anywhere but
+  that file, or if the manifest gains any permission besides internet access.
+- If Quartz needs a websocket library supplied, that is OkHttp (Square), and it
+  goes into `DEPENDENCIES.md` with the rest.
+
+### 3. The questions a check asks
+
+In order, each only if the step before says it is allowed:
+
+1. Read the wallet's info event from the connection's relays: which methods
+   the wallet offers, which encryption it speaks, which extensions it supports.
+2. `get_info`: which methods this connection may use.
+3. `get_balance`.
+4. `get_budget`, only if the wallet lists it.
+
+NIP-44 is used when the wallet offers it, NIP-04 otherwise. Nothing else is
+ever sent; the existing build check already fails on any payment or invoice
+method name. A reply counts only if the wallet named in the connection string
+signed it and it answers the exact request sent.
+
+### 4. The statuses
+
+The five in `THREAT_MODEL.md`, unchanged: Working; Working (limited); Revoked,
+only when the wallet itself signs a reply saying so; No answer, after 15
+seconds of silence; Relay unreachable. Silence is never shown as revoked.
+
+### 5. What gets stored (decision 13, yours)
+
+**Recommendation:** store the status, when it was checked, the methods the
+connection may use, and the encryption in use. **Do not store** the balance or
+the budget figures: show them on screen after a check and drop them when the
+app locks. They are the most private non-secret facts about a connection, and
+the non-secret details live unencrypted in the app's private storage. The
+alternative is to store them encrypted with the secret, so they are visible
+after unlocking without a fresh check.
+
+### 6. Checking one, checking all
+
+- Checks run only when you tap. No background checks, no scheduled wake-ups.
+- "Check all" runs up to three connections at a time. Connections that share a
+  relay can be linked by that relay; `THREAT_MODEL.md` already says so.
+- A check needs the app unlocked, since the secret signs each request, but no
+  fresh PIN or fingerprint: the secret is used, never shown or copied.
+- Locking cancels any check in progress and drops its unsaved results.
+
+### 7. Tests
+
+- **On this box:** a fake wallet and a fake relay drive every status, both
+  encryption schemes, an empty budget versus a zero budget, and forged or
+  mismatched replies, which must be ignored. Plus the NIP-44 test vectors.
+- **On the emulator:** the release build checks a made-up connection belonging
+  to a fake wallet that runs on this box and talks through a public relay. It
+  controls no money.
+- **On your Pixel (your part):** for Alby Hub, Minibits and Primal, make a
+  tiny-budget connection, check it, revoke it in the wallet, and check again.
+  What each wallet does after the revoke (Revoked, or No answer) is written
+  down here. That measurement is the open question in "Things this plan cannot
+  promise yet".
+
+### 8. Documents
+
+`DEPENDENCIES.md` gains Quartz and anything it brings, each with a reason.
+`THREAT_MODEL.md` describes the network as built. `SECURITY_REVIEW.md` gets a
+second pass over the new network path. `README.md` says what the app now does.
+
+### What stays out
+
+The rotation helper and the `logout` question (Milestone 4), background or
+scheduled checks, notifications, QR scanning.
+
 ## Where this plan departs from the brief
 
 - `get_budget` is treated as optional and wallet-specific, because NIP-47 was
   cut down to a five-command core on 2026-08-01 and `get_budget` is not in it.
+  Since 2026-10-20 it is extension NWC-13, still optional.
 - A failed check is not treated as proof of revocation. A fifth status, "No
   answer", is added.
 - Quartz instead of the Rust bindings.
