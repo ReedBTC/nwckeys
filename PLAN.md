@@ -1,8 +1,8 @@
 # Umber — Plan
 
-**Milestone 2 is built and tested on the emulator (2026-10-11); the test on
-Reed's Pixel 6a is next.** Milestone 1 was installed on the Pixel 6a on
-2026-10-08; its first feedback became decisions 9 and 10. Versions and library facts below were looked up on 2026-10-04.
+**Milestones 1 to 3 are done and tried on Reed's Pixel 6a (the last on
+2026-12-12). Milestone 4 is skipped for the first release (decision 15);
+Milestone 5, hardening and the first public release, is next.** Versions and library facts below were looked up on 2026-10-04.
 
 ## Decisions
 
@@ -23,6 +23,8 @@ Settled by Reed on 2026-10-05.
 | 11 | Name and package | **The app is renamed Umber, package `app.umberapp`.** Decided 2026-12-12. Reed found "NWC Ring" a poor name. Umber is an earth pigment; it rhymes with Amber, the Nostr signer, and is one of the two ram gods of Fillory in Lev Grossman's *The Magicians*. The domain is `umberapp.app`, and the package is that domain written backwards. The icon keeps its shield with a raw-umber outline (#9C7B52). Changing the package makes the renamed app a new install on any phone; nothing was published, so nothing else is lost |
 | 12 | Which Quartz release | **2.15.1** (2026-11-04), the newest, in place of 1.16.0. Decided 2026-12-12 on my recommendation; reasoning in "Milestone 3: the plan" |
 | 13 | Balance and budget figures | **Stored, encrypted under the vault key** with the connection, so the last known figures show after unlocking without a fresh check. Decided 2026-12-12: Reed wants to see them, and has never known what they are |
+| 14 | A "most likely disconnected" hint when a wallet goes silent | **Not built.** Decided 2026-12-12 after the Alby Hub revoke test showed silence, not `UNAUTHORIZED`. Reed: people will read "No answer" on a connection they deleted correctly; the hint adds little |
+| 15 | Milestone 4, the rotation helper | **Skipped for the first release.** Decided 2026-12-12. Reed: a nice-to-have, not a need; Umber is infrastructure and should ship. The `logout` question goes with it. Can return as a later feature |
 
 Defaults in force unless Reed objects: auto-lock after 60 seconds idle and
 immediately when the app leaves the screen; clipboard cleared 60 seconds after
@@ -200,7 +202,7 @@ from this plan, and install steps. No milestone starts without your go-ahead.
 | **M2** | The app's own PIN with fingerprint shortcut, the paste-into field, the detail screen, names and labels, "used in" lists, reveal and copy with all the clipboard and screen protections, the real icon | Set a PIN, organise connections, copy one out and paste it into another app |
 | | *Leak review #1, written up in `SECURITY_REVIEW.md`* | |
 | **M3** | Wallet queries and health checks, one at a time and "check all" | See supported methods, balance, budget where the wallet offers it, and an honest status for each connection |
-| **M4** | Rotation helper | Swap in a new secret, work through the re-paste checklist, confirm the old one is dead |
+| **M4** | ~~Rotation helper~~ Skipped for the first release (decision 15) | |
 | **M5** | Hardening, leak review #2, README, first public release | Use it for real |
 
 ## The build setup on this box

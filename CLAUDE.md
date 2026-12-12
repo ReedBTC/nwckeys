@@ -9,8 +9,9 @@ still `~/nwcring`, and the release key still lives in `~/.config/nwcring/`.
 **Status: Milestones 2 and 3 were tried on Reed's Pixel 6a on 2026-12-12 and
 count as done** (PIN felt fast; fingerprint, lock on Home, "used in", the
 wrong-PIN waits and a real check all worked; the 60-second clipboard clear was
-not tried on the phone). Milestone 4, the rotation helper, is next and starts
-with a plan.
+not tried on the phone). Milestone 4 (rotation helper) is skipped for the
+first release (decision 15); Milestone 5, hardening and the first public
+release, is next and starts with a plan.
 Decisions are in the table at the top of `PLAN.md`. The package name is
 `app.umberapp`.
 
@@ -90,8 +91,8 @@ links to wallet pages, backup/export.
 
 Milestones: **M0** the three planning docs → **M1** skeleton, app lock,
 encrypted storage, add/list/delete with parsing → **M2** detail screen, labels,
-"used in", copy-out protections → **M3** NWC queries and health checks → **M4**
-rotation helper → **M5** hardening. After each one Reed gets a plain-English
+"used in", copy-out protections → **M3** NWC queries and health checks → ~~**M4**
+rotation helper~~ (skipped, decision 15) → **M5** hardening and first release. After each one Reed gets a plain-English
 summary (what works, what changed, what deviated from the plan) and step-by-step
 install instructions that assume he has never sideloaded an APK. A leak-hunting
 review goes into `SECURITY_REVIEW.md` at M5, and ideally after M2.
