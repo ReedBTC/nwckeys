@@ -568,8 +568,14 @@ Built as planned, with these differences:
 - **A quiet reply keeps the last good figure.** If a later check reads the
   balance but gets silence on the budget, the earlier budget stays, and "As
   of" shows the older time.
-- **Not done yet:** the revoke measurement against Alby Hub, Minibits and
-  Primal. It needs real connections, so it happens on Reed's phone.
+- **Tried on Reed's Pixel, 2026-12-12.** A real connection checked as Working.
+  **Revoke measurement, Alby Hub:** after disconnecting the connection in Alby
+  Hub, the check showed "No answer", not "Revoked": Alby Hub stays silent to a
+  deleted connection rather than signing `UNAUTHORIZED`. So for Alby Hub users
+  "Revoked" will rarely appear, and "No answer" is the normal sign of a
+  disconnected secret. Minibits and Primal not yet measured.
+- **Added after Reed's first look:** each list card shows the budget and the
+  "used in" list under the status.
 
 ## Where this plan departs from the brief
 

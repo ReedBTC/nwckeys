@@ -118,6 +118,7 @@ private fun UnlockedApp(graph: AppGraph, auth: AuthGateway, onStartOver: suspend
             vaultState = vaultState,
             checking = checking,
             onCheckAll = graph.checks::checkAll,
+            readFigures = graph.vault::readFigures,
             onAdd = { screen = Screen.Add },
             onOpen = { id -> screen = Screen.Detail(id) },
             onSettings = { screen = Screen.Settings },

@@ -1,5 +1,11 @@
 package app.umberapp.ui
 
+import app.umberapp.nwc.Figures
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +41,7 @@ fun ListScreen(
     vaultState: VaultState,
     checking: Set<String>,
     onCheckAll: () -> Unit,
+    readFigures: suspend (String) -> Figures?,
     onAdd: () -> Unit,
     onOpen: (String) -> Unit,
     onSettings: () -> Unit,
@@ -92,7 +99,12 @@ fun ListScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(connections, key = { it.id }) { connection ->
-                    ConnectionCard(connection, checking = connection.id in checking, onOpen = { onOpen(connection.id) })
+                    ConnectionCard(
+                        connection,
+                        checking = connection.id in checking,
+                        readFigures = readFigures,
+                        onOpen = { onOpen(connection.id) },
+                    )
                 }
             }
         }
@@ -100,7 +112,16 @@ fun ListScreen(
 }
 
 @Composable
-private fun ConnectionCard(connection: StoredConnection, checking: Boolean, onOpen: () -> Unit) {
+private fun ConnectionCard(
+    connection: StoredConnection,
+    checking: Boolean,
+    readFigures: suspend (String) -> Figures?,
+    onOpen: () -> Unit,
+) {
+    // Decrypted only while the list is on screen and the app is unlocked (decision 13).
+    var figures by remember { mutableStateOf<Figures?>(null) }
+    LaunchedEffect(connection.id, connection.figures) { figures = readFigures(connection.id) }
+
     Card(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
@@ -138,6 +159,17 @@ private fun ConnectionCard(connection: StoredConnection, checking: Boolean, onOp
                     color = statusColor(check.status),
                 )
             }
+            figures?.let(::budgetSummary)?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (connection.usedIn.isNotEmpty()) {
+                Text(
+                    "Used in: " + connection.usedIn.joinToString(", "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 "Relay: " + connection.relays.joinToString(", ") { relayHost(it) },
@@ -146,15 +178,6 @@ private fun ConnectionCard(connection: StoredConnection, checking: Boolean, onOp
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (connection.usedIn.isNotEmpty()) {
-                Text(
-                    "Used in: " + connection.usedIn.joinToString(", "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
             Text(
                 "Added " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(connection.addedAtMs)),
                 style = MaterialTheme.typography.bodySmall,

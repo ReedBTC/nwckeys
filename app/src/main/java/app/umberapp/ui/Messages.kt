@@ -114,7 +114,7 @@ fun balanceLine(figures: Figures): String = when (figures.balance) {
     Reading.NO_ANSWER -> "No answer"
 }
 
-fun budgetLine(figures: Figures): String = when (figures.budget) {
+fun budgetLine(figures: Figures, withReset: Boolean = true): String = when (figures.budget) {
     Reading.SHOWN -> {
         val used = formatSats(figures.budgetUsedMsat ?: 0).removeSuffix(" sats")
         val total = formatSats(figures.budgetTotalMsat ?: 0)
@@ -125,7 +125,7 @@ fun budgetLine(figures: Figures): String = when (figures.budget) {
             "yearly" -> " this year"
             else -> ""
         }
-        val renews = figures.budgetRenewsAt?.let {
+        val renews = figures.budgetRenewsAt?.takeIf { withReset }?.let {
             ". Resets " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it * 1000))
         }.orEmpty()
         "$used of $total used$period$renews"
@@ -134,4 +134,12 @@ fun budgetLine(figures: Figures): String = when (figures.budget) {
     Reading.NOT_PERMITTED -> "Not permitted for this connection"
     Reading.NOT_OFFERED -> "The wallet doesn't report a budget"
     Reading.NO_ANSWER -> "No answer"
+}
+
+/** The budget in a few words for the list, or null when there is nothing worth showing there. */
+fun budgetSummary(figures: Figures): String? = when (figures.budget) {
+    Reading.SHOWN -> "Budget: " + budgetLine(figures, withReset = false)
+    Reading.NONE_SET -> "No budget set"
+    Reading.NOT_OFFERED, Reading.NOT_PERMITTED -> "Budget not reported by the wallet"
+    Reading.NO_ANSWER -> null
 }

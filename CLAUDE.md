@@ -6,10 +6,11 @@ phone. It is an inventory and health tool, not a wallet. It was called NWC Ring
 until 2026-12-12 (decision 11 in `PLAN.md`); the repo folder on this box is
 still `~/nwcring`, and the release key still lives in `~/.config/nwcring/`.
 
-**Status: Milestone 3 (health checks) is built and passes on the emulator,
-end to end against a fake wallet on a public relay (2026-12-12). Milestones 2
-and 3 still have to be tried on Reed's Pixel 6a before they count as done.**
-Milestone 1 was tried there on 2026-10-08.
+**Status: Milestones 2 and 3 were tried on Reed's Pixel 6a on 2026-12-12 and
+count as done** (PIN felt fast; fingerprint, lock on Home, "used in", the
+wrong-PIN waits and a real check all worked; the 60-second clipboard clear was
+not tried on the phone). Milestone 4, the rotation helper, is next and starts
+with a plan.
 Decisions are in the table at the top of `PLAN.md`. The package name is
 `app.umberapp`.
 
