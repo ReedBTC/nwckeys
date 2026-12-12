@@ -6,6 +6,7 @@ import app.umberapp.nwc.Figures
 import app.umberapp.nwc.HealthRecord
 import app.umberapp.nwc.ParseResult
 import app.umberapp.nwc.ParsedConnection
+import app.umberapp.nwc.Reading
 import app.umberapp.nwc.SecretText
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -224,8 +225,9 @@ class Vault(
      * any, are sealed under the vault key. A check that read none keeps the last figures.
      */
     suspend fun recordCheck(id: String, record: HealthRecord, figures: Figures?): EditResult = withContext(io) {
+        val merged = figures?.let { keepLastKnown(it, readFigures(id)) }
         val sealed = try {
-            figures?.let { cipher.seal(figuresJson.encodeToString(Figures.serializer(), it).toByteArray(Charsets.UTF_8), figuresContext(id)) }
+            merged?.let { cipher.seal(figuresJson.encodeToString(Figures.serializer(), it).toByteArray(Charsets.UTF_8), figuresContext(id)) }
         } catch (e: VaultLockedException) {
             return@withContext EditResult.Failed
         }
@@ -255,6 +257,31 @@ class Vault(
     }
 
     private fun figuresContext(id: String) = "$id/figures"
+
+    /**
+     * A figure the wallet did not answer this time keeps its last known value, so one quiet
+     * reply does not wipe a good reading. "As of" then shows the older time, never a fresher one.
+     */
+    private fun keepLastKnown(new: Figures, old: Figures?): Figures {
+        if (old == null) return new
+        var out = new
+        var asOf = new.readAtMs
+        if (new.balance == Reading.NO_ANSWER && old.balance == Reading.SHOWN) {
+            out = out.copy(balance = old.balance, balanceMsat = old.balanceMsat)
+            asOf = minOf(asOf, old.readAtMs)
+        }
+        if (new.budget == Reading.NO_ANSWER && old.budget == Reading.SHOWN) {
+            out = out.copy(
+                budget = old.budget,
+                budgetUsedMsat = old.budgetUsedMsat,
+                budgetTotalMsat = old.budgetTotalMsat,
+                budgetRenewsAt = old.budgetRenewsAt,
+                budgetPeriod = old.budgetPeriod,
+            )
+            asOf = minOf(asOf, old.readAtMs)
+        }
+        return out.copy(readAtMs = asOf)
+    }
 
     /** Removes the entry from this app only. It does not revoke anything at the wallet. */
     suspend fun delete(id: String): Boolean = withContext(io) {

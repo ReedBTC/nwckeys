@@ -278,4 +278,18 @@ class VaultTest {
         key = null
         assertEquals(CheckInput.Locked, vault.openForCheck(id))
     }
+
+    @Test fun aFigureTheWalletDidNotAnswerKeepsItsLastValue() = scope.runTest {
+        val vault = vault()
+        vault.load()
+        val id = (vault.add(parsed, "Zaps", "", "") as AddResult.Saved).id
+        vault.recordCheck(id, HealthRecord(HealthStatus.WORKING, 7), figures)
+        val quietBudget = figures.copy(readAtMs = 50, balanceMsat = 5_000, budget = Reading.NO_ANSWER, budgetTotalMsat = null)
+        vault.recordCheck(id, HealthRecord(HealthStatus.WORKING, 50), quietBudget)
+        val kept = vault.readFigures(id)!!
+        assertEquals(5_000L, kept.balanceMsat)
+        assertEquals(Reading.SHOWN, kept.budget)
+        assertEquals(987_654_321L, kept.budgetTotalMsat)
+        assertEquals(5L, kept.readAtMs)
+    }
 }

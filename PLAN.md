@@ -558,10 +558,16 @@ Built as planned, with these differences:
   check fails if the app's code builds any wallet request other than get_info,
   get_balance and get_budget, or uses Quartz's general-purpose wallet client.
 - **The end-to-end run** used a fake wallet on this box with a made-up key,
-  through relay.damus.io, against the release build on the emulator. Status,
-  methods and balance came back; the budget showed "No answer" because the
-  relay rate-limited the fake wallet's third reply, which the fake wallet's log
-  confirmed. The same budget answer passes in the unit tests.
+  through a public relay, against the release build on the emulator. On
+  relay.damus.io the budget showed "No answer": the relay rate-limited the fake
+  wallet's third reply within a second, which its log confirmed. With a pause
+  before each reply, on nos.lol, everything came back: status, methods,
+  balance, and "1,000 of 100,000 sats used this month" with its reset date.
+- **Upgrade tested.** 0.2.0 with a saved connection, upgraded in place to
+  0.3.0: the connection, its reveal and its PIN all carried over.
+- **A quiet reply keeps the last good figure.** If a later check reads the
+  balance but gets silence on the budget, the earlier budget stays, and "As
+  of" shows the older time.
 - **Not done yet:** the revoke measurement against Alby Hub, Minibits and
   Primal. It needs real connections, so it happens on Reed's phone.
 

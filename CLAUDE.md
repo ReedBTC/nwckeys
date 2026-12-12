@@ -158,7 +158,9 @@ export JAVA_HOME=$(ls -d ~/.jdks/jdk-21* | head -1) ANDROID_HOME=~/android-sdk
   (a `wss://` relay) and `UMBER_FAKE_WALLET_OUT` (a scratch file) set, it runs a
   fake wallet with a throwaway key on that relay and writes a made-up
   connection string for it. Seed that onto the emulator's clipboard to test a
-  check end to end. relay.damus.io rate-limits the third quick reply.
+  check end to end. It pauses 1.5 s before each reply because public relays
+  throttle fast publishers; on 2026-12-12 nos.lol worked and relay.damus.io
+  rate-limited, then refused this box.
 - `SeedClipboardTest` is not a test: it puts made-up text on the emulator's
   clipboard so the add screen can be driven by hand.
 - Stop the emulator and run `./gradlew --stop` when finished.

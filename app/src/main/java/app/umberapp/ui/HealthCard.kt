@@ -106,5 +106,8 @@ fun statusColor(status: HealthStatus): Color = when (status) {
     HealthStatus.NO_ANSWER, HealthStatus.RELAY_UNREACHABLE -> MaterialTheme.colorScheme.onSurface
 }
 
-fun ago(atMs: Long): String =
-    DateUtils.getRelativeTimeSpanString(atMs, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+fun ago(atMs: Long): String {
+    val now = System.currentTimeMillis()
+    if (now - atMs < DateUtils.MINUTE_IN_MILLIS) return "just now"
+    return DateUtils.getRelativeTimeSpanString(atMs, now, DateUtils.MINUTE_IN_MILLIS).toString()
+}

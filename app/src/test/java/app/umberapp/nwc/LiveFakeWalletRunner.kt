@@ -52,6 +52,8 @@ class LiveFakeWalletRunner {
                     if (message is OkMessage) File(out.path + ".log").appendText("relay ok=${message.success} ${message.message}\n")
                     val event = (message as? EventMessage)?.event as? NwcRequestEvent ?: return
                     runBlocking {
+                        // Public relays throttle a key that publishes several events a second.
+                        kotlinx.coroutines.delay(1_500)
                         val answer = try { wallet.answer(event) } catch (e: Exception) { null } ?: return@runBlocking
                         socket.send(EventCmd(answer as Event).toJson())
                         File(out.path + ".log").appendText("answered ${wallet.asked.lastOrNull()}\n")
