@@ -67,6 +67,21 @@ Milestone 1), which lets no other app in. The only other addition compared with 
 start-up hook from OkHttp that runs inside the app and is not reachable by
 other apps.
 
+## Checksums for every dependency
+
+Since Milestone 5 (2026-12-12), `gradle/verification-metadata.xml` records the
+SHA-256 of all 411 libraries and build tools the build uses. Gradle refuses to
+build if a download does not match; tested by corrupting Quartz's entry, which
+stopped the build with "This can indicate that a dependency has been
+compromised". Changing any version therefore needs the file regenerated, on
+purpose, in the same change.
+
+**Re-checked 2026-12-12.** Quartz 2.15.1 and OkHttp 5.5.1 are the newest
+releases. secp256k1-kmp has 0.25.0 and 0.26.0 (build changes, an updated
+upstream snapshot, and a new function the app does not use) and crypto-kmp has
+2.1.1 and 2.1.2 (publishing changes only). Neither fixes a security problem, so
+the versions tested together are kept.
+
 ## Used only to build and test, never shipped in the app
 
 | Tool | Version | Why |
