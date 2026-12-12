@@ -1,4 +1,4 @@
-# NWC Locker — Dependencies
+# NWC Keys — Dependencies
 
 This file is the record: every library in the app, its exact pinned version,
 and why it is there. Nothing is added without a line here. Updated at
@@ -52,7 +52,7 @@ ones that are not from Google or JetBrains:
 |---|---|---|---|
 | `crypto`, `crypto-android` | 2.1.0 | Vitor Pamplona | NIP-44's ChaCha20 and HMAC, and NIP-04's AES, in plain Kotlin. **The youngest piece in the app**: started 2026-10-20, most commits written with an AI assistant. It passes the published Wycheproof and NIST test vectors, and the official NIP-44 vectors pass against it in this project's own tests (`Nip44VectorsTest`) |
 | `secp256k1-kmp` and its `jni-android` part | 0.24.0 | ACINQ | Schnorr signatures and key agreement, a wrapper around Bitcoin Core's libsecp256k1. The same library ACINQ's Phoenix wallet uses |
-| `kmp-negentropy` | v1.2.1 | Vitor Pamplona | A relay sync protocol Quartz supports. NWC Locker never calls it; it is shipped only because Quartz declares it |
+| `kmp-negentropy` | v1.2.1 | Vitor Pamplona | A relay sync protocol Quartz supports. NWC Keys never calls it; it is shipped only because Quartz declares it |
 | `okhttp-android`, `okhttp-coroutines`, `okio` | 5.5.1, 5.5.1, 3.18.1 | Block (Square) | Parts of OkHttp |
 
 Plus JetBrains' immutable collections and CBOR serialization, which Quartz uses.

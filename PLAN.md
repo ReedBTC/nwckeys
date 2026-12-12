@@ -1,4 +1,4 @@
-# NWC Locker — Plan
+# NWC Keys — Plan
 
 **Milestones 1 to 3 are done and tried on Reed's Pixel 6a (the last on
 2026-12-12). Milestone 4 is skipped for the first release (decision 15);
@@ -18,14 +18,15 @@ Settled by Reed on 2026-10-05.
 | 6 | How test builds reach the phone | **Installed straight onto the Pixel 6a over USB from this box.** GitHub Releases from Milestone 5, which is how the Pixel 8 and everyone else gets it |
 | 7 | The signing key | Created on this box at Milestone 1, stored outside the repo. Reed keeps an offline copy and its password; exact steps come with the key |
 | 8 | Emulator and test phone | **Both.** The emulator runs the automated tests unattended. The Pixel 6a is the real thing: a real secure chip and a real fingerprint sensor |
-| 9 | How the app unlocks | **NWC Locker gets its own PIN, set on first open**, with fingerprint as a shortcut. Decided 2026-10-08 after trying Milestone 1 on the phone: using the phone's own unlock as the app's unlock is not what wallet-type apps do, and whoever has the phone PIN should not automatically have this app too. Design in Milestone 2 below |
+| 9 | How the app unlocks | **NWC Keys gets its own PIN, set on first open**, with fingerprint as a shortcut. Decided 2026-10-08 after trying Milestone 1 on the phone: using the phone's own unlock as the app's unlock is not what wallet-type apps do, and whoever has the phone PIN should not automatically have this app too. Design in Milestone 2 below |
 | 10 | How a connection string gets in | **A paste-into text field as well as the paste button.** Decided 2026-10-08. The field is treated like a password field so the keyboard does not learn from it. Goes into Milestone 2 |
 | 11 | Name and package | Replaced by decision 16. **The app is renamed Umber, package `app.umberapp`.** Decided 2026-12-12. Reed found "NWC Ring" a poor name. Umber is an earth pigment; it rhymes with Amber, the Nostr signer, and is one of the two ram gods of Fillory in Lev Grossman's *The Magicians*. The domain is `umberapp.app`, and the package is that domain written backwards. The icon keeps its shield with a raw-umber outline (#9C7B52). Changing the package makes the renamed app a new install on any phone; nothing was published, so nothing else is lost |
 | 12 | Which Quartz release | **2.15.1** (2026-11-04), the newest, in place of 1.16.0. Decided 2026-12-12 on my recommendation; reasoning in "Milestone 3: the plan" |
 | 13 | Balance and budget figures | **Stored, encrypted under the vault key** with the connection, so the last known figures show after unlocking without a fresh check. Decided 2026-12-12: Reed wants to see them, and has never known what they are |
 | 14 | A "most likely disconnected" hint when a wallet goes silent | **Not built.** Decided 2026-12-12 after the Alby Hub revoke test showed silence, not `UNAUTHORIZED`. Reed: people will read "No answer" on a connection they deleted correctly; the hint adds little |
-| 15 | Milestone 4, the rotation helper | **Skipped for the first release.** Decided 2026-12-12. Reed: a nice-to-have, not a need; NWC Locker is infrastructure and should ship. The `logout` question goes with it. Can return as a later feature |
-| 16 | Name and package, again | **The app is renamed NWC Locker, package `com.nwclocker`**, replacing decision 11 before anything was published. Decided 2026-12-12. Reed went off Umber; he wanted a name that says what the app does (a place that holds keys) without "vault", which sounds hard to get into. The domain is `nwclocker.com`, written **NWCLocker.com** in public so it does not read as "NW Clocker". The shield icon with the raw-umber outline stays. This is the last free rename: the package is fixed from the first public release |
+| 15 | Milestone 4, the rotation helper | **Skipped for the first release.** Decided 2026-12-12. Reed: a nice-to-have, not a need; NWC Keys is infrastructure and should ship. The `logout` question goes with it. Can return as a later feature |
+| 16 | Name and package, again | Replaced by decision 17. **The app is renamed NWC Locker, package `com.nwclocker`**, replacing decision 11 before anything was published. Decided 2026-12-12. Reed went off Umber; he wanted a name that says what the app does (a place that holds keys) without "vault", which sounds hard to get into. The domain is `nwclocker.com`, written **NWCLocker.com** in public so it does not read as "NW Clocker". The shield icon with the raw-umber outline stays. This is the last free rename: the package is fixed from the first public release |
+| 17 | Name and package, final | **The app is NWC Keys, package `com.nwckeys`**, replacing decision 16 before anything was published. Decided 2026-12-12. Reed worried "NWC Locker" could read as something that locks your connections (Android has a whole category of "app lockers"). The secret in a connection string really is a key (a Nostr private key made for that one connection), so the name is literally accurate. Known catch: in Nostr "keys" often means your nsec, so the description must say these are wallet-connection keys. Domain `nwckeys.com`. Icon unchanged. The package is fixed from the first public release |
 
 Defaults in force unless Reed objects: auto-lock after 60 seconds idle and
 immediately when the app leaves the screen; clipboard cleared 60 seconds after
@@ -54,7 +55,8 @@ same either way.
 It can still be changed freely until the first public release. It was, on
 2026-12-12: decision 11 renamed the app Umber, with the package `app.umberapp`,
 built from `umberapp.app`; later that day decision 16 renamed it NWC Locker,
-package `com.nwclocker`, built from `nwclocker.com`.
+package `com.nwclocker`, and decision 17 settled on NWC Keys, package
+`com.nwckeys`, built from `nwckeys.com`.
 
 ## The stack, in plain terms
 

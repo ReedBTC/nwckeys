@@ -1,4 +1,4 @@
-# NWC Locker — Security Review
+# NWC Keys — Security Review
 
 A record of the dedicated leak-hunting passes: reviews whose only question is
 "how could a secret get out?". Written to be read without the code.
@@ -71,7 +71,7 @@ Milestone 3 and the final review at Milestone 5.
   needs one; it cannot be wiped the way the PIN digits are. It lives only while
   the Add screen is open.
 - **The clipboard clear is unconditional.** Anything copied in the 60 seconds
-  after an NWC Locker copy goes with it.
+  after a copy from NWC Keys goes with it.
 - **Accessibility services and keyboards with clipboard history** can see what
   is on screen or pasted. Outside the app's control; in the threat model.
 - **The emulator reports its key store as software.** Expected on an emulator;

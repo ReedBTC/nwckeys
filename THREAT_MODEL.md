@@ -1,4 +1,4 @@
-# NWC Locker — Threat Model
+# NWC Keys — Threat Model
 
 Approved by Reed as part of Milestone 0, 2026-10-05. This says what the app
 protects, from whom, what it cannot protect against, and what is left over in
@@ -7,9 +7,9 @@ features not built yet (copying out, health checks) say what the app will do.
 
 ## The short version
 
-- NWC Locker keeps your Nostr Wallet Connect connection strings in one place on
+- NWC Keys keeps your Nostr Wallet Connect connection strings in one place on
   your phone, encrypted under a vault key that is itself locked twice: by a PIN
-  that belongs to NWC Locker (not the phone's PIN) and by the phone's secure
+  that belongs to NWC Keys (not the phone's PIN) and by the phone's secure
   hardware. A fingerprint can stand in for the PIN if you switch that on.
 - Putting every connection in one place makes that place worth attacking. That
   is the central tradeoff of the app and it is accepted on purpose.
@@ -35,7 +35,7 @@ Saying these out loud matters more than the list of protections.
 
 - **A phone that is already compromised**: rooted, running malware with system
   privileges, or a malicious keyboard. Anything you can see or paste, it can too.
-- **Someone who knows your NWC Locker PIN and has your phone.** They are you, as
+- **Someone who knows your NWC Keys PIN and has your phone.** They are you, as
   far as the app can tell. (Knowing only the phone's PIN is not enough: that was
   the point of giving the app its own, decided 2026-10-08.)
 - **The apps you paste a connection into.** Once a secret is pasted into another
@@ -48,7 +48,7 @@ Saying these out loud matters more than the list of protections.
 ### The phone is lost or stolen while locked
 
 The secrets are encrypted on disk under a vault key that is stored only in two
-locked copies. One is locked by your NWC Locker PIN (stretched with PBKDF2 so
+locked copies. One is locked by your NWC Keys PIN (stretched with PBKDF2 so
 each guess costs about half a second) and then by a key inside the phone's
 secure hardware. The other, if you turned fingerprint unlock on, is locked by a
 hardware key that only works for a few seconds after a fingerprint. Pulling the
@@ -75,7 +75,7 @@ wallets, no secrets); see the open decisions in `PLAN.md`.
 
 The app locks itself after 60 seconds without a touch and the moment it leaves
 the screen, and locking wipes the vault key from memory. Seeing or copying a
-secret asks for your fingerprint or NWC Locker PIN again, every time, even when
+secret asks for your fingerprint or NWC Keys PIN again, every time, even when
 the app is already open, and the check is real: it re-opens a locked copy of the
 vault key rather than just flipping a flag.
 
@@ -130,7 +130,7 @@ is unavoidable: pasting it into another app is the whole point.
 - The app marks a copied secret as sensitive, which stops Android 13 and later
   from showing it in the on-screen clipboard preview.
 - The app clears the clipboard after a short delay.
-- When you paste a connection *into* NWC Locker, it offers to clear the clipboard
+- When you paste a connection *into* NWC Keys, it offers to clear the clipboard
   then too.
 
 *Left over, and it is real:* the app you paste into reads the secret, which is
@@ -139,7 +139,7 @@ clear that.** If your keyboard has a clipboard history feature, a copied secret
 may sit in it. Clearing after a delay depends on Android letting the app act a
 minute later while it is in the background. **Measured on the Android 16
 emulator on 2026-10-10: it works.** The string was pasteable in another app
-right after the copy and gone after the clear, with NWC Locker in the background
+right after the copy and gone after the clear, with NWC Keys in the background
 throughout. Android can pause a backgrounded app's timers, so as a backstop the
 app also clears the clipboard the next time it comes to the screen if the
 deadline has passed. The clear is unconditional: anything you copied in the
@@ -147,7 +147,7 @@ meantime goes too.
 
 The revealed string on the detail screen is deliberately not selectable, so the
 only way to copy it is the Copy button with the protections above. Pasting a
-connection *into* NWC Locker goes through a password-style field, which tells the
+connection *into* NWC Keys goes through a password-style field, which tells the
 keyboard not to learn from it or suggest it; what the keyboard does with its own
 clipboard history is, again, the keyboard's business.
 
@@ -201,7 +201,7 @@ by the wallet budget rather than by this app being perfect.
 
 Android will only install an update over the existing app if it is signed with
 the same signing key as the original. That key is therefore the thing that
-proves an update is really NWC Locker.
+proves an update is really NWC Keys.
 
 - If the signing key is **stolen**, someone could build a malicious "update".
   You would still have to be persuaded to install it.
