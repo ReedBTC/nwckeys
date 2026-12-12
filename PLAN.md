@@ -21,6 +21,8 @@ Settled by Reed on 2026-10-05.
 | 9 | How the app unlocks | **Umber gets its own PIN, set on first open**, with fingerprint as a shortcut. Decided 2026-10-08 after trying Milestone 1 on the phone: using the phone's own unlock as the app's unlock is not what wallet-type apps do, and whoever has the phone PIN should not automatically have this app too. Design in Milestone 2 below |
 | 10 | How a connection string gets in | **A paste-into text field as well as the paste button.** Decided 2026-10-08. The field is treated like a password field so the keyboard does not learn from it. Goes into Milestone 2 |
 | 11 | Name and package | **The app is renamed Umber, package `app.umberapp`.** Decided 2026-12-12. Reed found "NWC Ring" a poor name. Umber is an earth pigment; it rhymes with Amber, the Nostr signer, and is one of the two ram gods of Fillory in Lev Grossman's *The Magicians*. The domain is `umberapp.app`, and the package is that domain written backwards. The icon keeps its shield with a raw-umber outline (#9C7B52). Changing the package makes the renamed app a new install on any phone; nothing was published, so nothing else is lost |
+| 12 | Which Quartz release | **2.15.1** (2026-11-04), the newest, in place of 1.16.0. Decided 2026-12-12 on my recommendation; reasoning in "Milestone 3: the plan" |
+| 13 | Balance and budget figures | **Stored, encrypted under the vault key** with the connection, so the last known figures show after unlocking without a fresh check. Decided 2026-12-12: Reed wants to see them, and has never known what they are |
 
 Defaults in force unless Reed objects: auto-lock after 60 seconds idle and
 immediately when the app leaves the screen; clipboard cleared 60 seconds after
@@ -430,7 +432,7 @@ on real hardware.
 
 ## Milestone 3: the plan
 
-Proposed 2026-12-12; waiting for Reed's go. At the end you can check one
+Approved by Reed on 2026-12-12, with decisions 12 and 13. At the end you can check one
 connection or all of them and see, for each, an honest status, the methods it
 is allowed, its balance, and its budget where the wallet reports one.
 
@@ -449,7 +451,7 @@ is fixed first.
   with. It would make rotation much better. It is not a read-only request, so
   it stays out of this milestone and is a question for you at Milestone 4.
 
-### 1. Which Quartz release (decision 12, yours)
+### 1. Which Quartz release (decision 12: 2.15.1)
 
 The plan pinned Quartz 1.16.0 (2026-09-17). Since then Quartz has published
 about 30 releases and moved to version 2. The newest is 2.15.1 (2026-11-04).
@@ -500,15 +502,15 @@ The five in `THREAT_MODEL.md`, unchanged: Working; Working (limited); Revoked,
 only when the wallet itself signs a reply saying so; No answer, after 15
 seconds of silence; Relay unreachable. Silence is never shown as revoked.
 
-### 5. What gets stored (decision 13, yours)
+### 5. What gets stored (decision 13: encrypted)
 
-**Recommendation:** store the status, when it was checked, the methods the
-connection may use, and the encryption in use. **Do not store** the balance or
-the budget figures: show them on screen after a check and drop them when the
-app locks. They are the most private non-secret facts about a connection, and
-the non-secret details live unencrypted in the app's private storage. The
-alternative is to store them encrypted with the secret, so they are visible
-after unlocking without a fresh check.
+Stored in the clear, with the other non-secret details: the status, when it
+was checked, the methods the connection may use, and the encryption in use.
+
+**Stored encrypted under the vault key:** the balance and the budget figures,
+with the time they were read. They show after unlocking without a fresh check,
+labelled with their age. I had recommended not storing them; Reed chose to
+store them encrypted, because seeing them is the point.
 
 ### 6. Checking one, checking all
 
