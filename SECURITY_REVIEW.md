@@ -77,7 +77,80 @@ Milestone 3 and the final review at Milestone 5.
 - **The emulator reports its key store as software.** Expected on an emulator;
   the Pixel 6a reports what it really has on the Settings screen.
 
-### Not yet reviewed
+### Not yet reviewed (at the time)
 
-Everything that arrives with the network at Milestone 3: what goes to a relay,
-what comes back, and what the one-door rule has to cover.
+Everything that arrives with the network at Milestone 3. Covered in Review 2.
+
+## Review 2: after Milestone 3, 2026-12-12
+
+Scope: the health checks, which give the app network access for the first
+time. The question is the same: how could a secret, or the balance and budget,
+get out?
+
+### What leaves the phone during a check
+
+| Sent to | What | Readable by the relay? |
+|---|---|---|
+| The relay named in the connection | A request to subscribe to the wallet's info event (public) | Yes; it is public anyway |
+| Same | Up to three requests, each signed with the connection's key and encrypted to the wallet: get_info, get_balance, get_budget | Only who sent it to whom, and when |
+| Same | Subscriptions for the wallet's replies to those requests | Yes; they name the request ids |
+
+The secret itself is never sent. It signs the requests and derives the
+encryption key; neither reveals it.
+
+### Where a secret or figure exists during and after a check
+
+| Place | Guard |
+|---|---|
+| The secret, as bytes, during a check | Wiped to zeros when the check ends, however it ends |
+| The secret, as text, while a check starts | Briefly a Java string (the same limitation as the pasted string, below) |
+| A decrypted reply | In memory for the length of the check; never logged |
+| The balance, budget and wallet name, on disk | Encrypted under the vault key, bound to the connection they belong to; a test moves one connection's figures onto another and confirms they will not open |
+| The status, time, methods and encryption, on disk | In the clear, by design (decision 13) |
+
+### Checked, and clean
+
+- **One door.** A build check fails if any file but `RelayDoor.kt` uses
+  networking, if that file stops refusing addresses that are not `wss://` or
+  starts following redirects, or if the app stops forbidding unencrypted
+  traffic.
+- **Read-only.** A build check fails if the app's code builds any wallet
+  request other than get_info, get_balance and get_budget, or uses Quartz's
+  general wallet client. The existing check for payment and invoice method
+  names, anywhere in the source, still runs. The fake wallet in the tests also
+  asserts it was only ever asked those three.
+- **Permissions after libraries.** The final manifest asks for the fingerprint
+  prompt and the internet, nothing else. A build check enforces the list.
+- **Forged or stray replies.** A reply counts only if it is signed by the
+  wallet, answers this exact request, and was addressed to this connection's
+  key. Tests feed forged replies and replies to other requests; both are
+  ignored.
+- **Locking.** Locking cancels every running check, and a cancelled check
+  stores nothing (tested). A check that finishes in the moment after locking
+  cannot store figures, because the vault key is gone (tested).
+- **Logs.** Checks log only the status, whether figures were read, and counts.
+
+### Found and fixed in this review
+
+1. **An unexpected error during a check would have crashed the app, and the
+   crash log could have quoted decrypted wallet text.** Error messages from
+   JSON parsing quote the text they failed on, and Android writes a crash's
+   message to the system log. The parsing and decryption steps already caught
+   their errors; the gap was anything else. Fixed: a backstop around the whole
+   check stores nothing, notes only the error's type, and the app carries on.
+   Tested with an error whose message must not appear.
+
+### Known and accepted
+
+- **The relay learns when you check, from which IP, and which connections
+  belong together** if they share a relay and you tap "Check all". In the
+  threat model.
+- **Code inside Quartz or OkHttp is trusted.** No build check can stop a
+  library sending something on its own. Mitigated by pinned versions, a short
+  list, and Quartz's place in Amethyst. In the threat model.
+- **Quartz's cryptography package is young** (started 2026-10-20). It passes
+  the official NIP-44 test vectors in this project's tests. In
+  `DEPENDENCIES.md`.
+- **The fingerprint or PIN is not asked again for a check**, only for reveal and
+  copy. A check uses the secret but never shows it. Decided in the Milestone 3
+  plan.

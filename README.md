@@ -39,15 +39,22 @@ Does, today:
   A revealed one hides again after 30 seconds; a copied one is flagged sensitive
   and the clipboard is cleared after 60.
 
-Will do (see `PLAN.md`): read-only wallet queries and health checks, a rotation
-helper.
+- Checks a connection, or all of them at once, by asking the wallet three
+  read-only questions over the connection's own relay: its details
+  (`get_info`), its balance (`get_balance`) and its budget (`get_budget`), each
+  only if the connection is allowed to ask it. Shows an honest status (see
+  `THREAT_MODEL.md`: silence is never called "revoked"), the methods the
+  connection may use, the balance, and the budget where the wallet reports one.
+  Checks run only when you tap; the balance and budget are stored encrypted.
+
+Will do (see `PLAN.md`): a rotation helper.
 
 Never does:
 
 - Pay, create invoices, or call any wallet method that moves or requests money.
 - Use accounts, servers, cloud sync, analytics, crash reporting or ads.
 - Talk to anything other than the relays written inside your own connection
-  strings. (Today it has no network access at all.)
+  strings, and only over encrypted (`wss://`) connections.
 - Back anything up. A new phone starts empty.
 
 ## The risk, plainly

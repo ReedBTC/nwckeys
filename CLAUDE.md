@@ -6,9 +6,10 @@ phone. It is an inventory and health tool, not a wallet. It was called NWC Ring
 until 2026-12-12 (decision 11 in `PLAN.md`); the repo folder on this box is
 still `~/nwcring`, and the release key still lives in `~/.config/nwcring/`.
 
-**Status: Milestone 2 is built and passes on the emulator (2026-10-11). It still
-has to be tried on Reed's Pixel 6a before it counts as done.** Milestone 1 was
-tried there on 2026-10-08.
+**Status: Milestone 3 (health checks) is built and passes on the emulator,
+end to end against a fake wallet on a public relay (2026-12-12). Milestones 2
+and 3 still have to be tried on Reed's Pixel 6a before they count as done.**
+Milestone 1 was tried there on 2026-10-08.
 Decisions are in the table at the top of `PLAN.md`. The package name is
 `app.umberapp`.
 
@@ -97,7 +98,8 @@ review goes into `SECURITY_REVIEW.md` at M5, and ideally after M2.
 ## Layout and the three chokepoints
 
 `app/src/main/java/app/umberapp/`: `nwc/` the connection string parser (pure
-Kotlin), `vault/` storage, the key ring and the three ciphers, `lock/` the lock
+Kotlin) and the health checks (`WalletCheck`, `HealthChecks`), `net/RelayDoor.kt`
+the only file that opens a network connection, `vault/` storage, the key ring and the three ciphers, `lock/` the lock
 state and the fingerprint prompt, `ui/` the Compose screens, `core/` the log and
 the clipboard.
 
@@ -152,6 +154,11 @@ export JAVA_HOME=$(ls -d ~/.jdks/jdk-21* | head -1) ANDROID_HOME=~/android-sdk
   `input tap`): `dump`, `tap "Text"`, `pin 123456`, `shot name`. Text with `&`
   must be single-quoted for the device shell, and spaces typed with `input
   text` are `%s`.
+- `LiveFakeWalletRunner` is not a test either: with `UMBER_FAKE_WALLET_RELAY`
+  (a `wss://` relay) and `UMBER_FAKE_WALLET_OUT` (a scratch file) set, it runs a
+  fake wallet with a throwaway key on that relay and writes a made-up
+  connection string for it. Seed that onto the emulator's clipboard to test a
+  check end to end. relay.damus.io rate-limits the third quick reply.
 - `SeedClipboardTest` is not a test: it puts made-up text on the emulator's
   clipboard so the add screen can be driven by hand.
 - Stop the emulator and run `./gradlew --stop` when finished.

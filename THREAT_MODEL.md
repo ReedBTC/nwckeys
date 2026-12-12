@@ -98,6 +98,16 @@ a relay can and cannot do:
 - **Can drop or delay** messages, which makes a working connection look
   unreachable. It cannot make a working connection look revoked, because
   "revoked" is only ever shown when the wallet itself signs a reply saying so.
+- **Can refuse or rate-limit.** Public relays throttle busy keys. In testing,
+  relay.damus.io refused a wallet's third reply within a second ("rate-limited:
+  you are noting too much"), and the app showed that one figure as "No answer".
+  When a relay refuses the app's own request, the detail screen says so.
+- **Can send junk.** Anything that is not a correctly signed reply from the
+  wallet, to this request, addressed to this app's key, is ignored. Messages
+  over 256 KB are dropped unread.
+
+A check tries at most three of a connection's relays, in the order the
+connection string lists them, and stops at the first one that gets an answer.
 
 *Left over:* the linking of connections by IP and timing. A VPN moves that
 knowledge from the relay to the VPN provider; the app does not solve it.
@@ -106,8 +116,9 @@ knowledge from the relay to the VPN provider; the app does not solve it.
 
 Connections to relays are encrypted (TLS), and the contents are encrypted again
 inside that. An observer on the Wi-Fi sees that the phone talked to a relay, not
-what was said. The app will refuse relay addresses that are not encrypted
-(`ws://` rather than `wss://`).
+what was said. The app refuses relay addresses that are not encrypted (`ws://`
+rather than `wss://`), does not follow redirects, and the whole app is marked
+as never sending unencrypted traffic, so a library cannot either.
 
 ### Another app reads the clipboard
 
@@ -205,12 +216,30 @@ decision in `PLAN.md`.
 The app is built from other people's libraries, and one of them could ship a
 bad version. Versions are pinned (an update never arrives on its own),
 `DEPENDENCIES.md` lists every one and why it is there, and the app asks for
-almost nothing: permission to show the fingerprint prompt and, from Milestone 3,
-internet access. There is little else for bad code to reach.
+almost nothing: permission to show the fingerprint prompt, and internet access
+(since Milestone 3). There is little else for bad code to reach.
+
+Internet access is the real change. Bad code in Quartz or OkHttp could, in
+principle, send a decrypted secret anywhere, and no build check can stop code
+inside a library. What limits it: the versions are pinned, Quartz is the
+library behind Amethyst (one of the most used Nostr apps, so a bad release would
+be noticed), its cryptography is checked against published test vectors in this
+project's own tests, and the app's own code can only open a connection through
+one file, which a build check enforces.
 
 *Left over:* a pinned version that was already bad when it was chosen. Keeping
 the list short is the main defence, and the library choice in `PLAN.md` is a
 real tradeoff on exactly this point.
+
+### What a check leaves behind
+
+A check stores its status, when it ran, the methods the wallet says the
+connection may use, and which encryption was used. Those are in the clear, like
+the connection's name. The balance, the budget and the wallet's own name for
+itself are encrypted under the vault key (decision 13), and are read back only
+while the detail screen is open and the app is unlocked. A check needs the
+secret, so it runs only while the app is unlocked; locking cancels every check
+in progress, and a cancelled check stores nothing.
 
 ### Health checks have a side effect in the wallet
 

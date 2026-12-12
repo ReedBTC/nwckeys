@@ -67,6 +67,8 @@ fun DetailScreen(
     vault: Vault,
     reAuth: ReAuth,
     clipboard: SecretClipboard,
+    checking: Boolean,
+    onCheck: () -> Unit,
     onBack: () -> Unit,
     onDeleted: () -> Unit,
 ) {
@@ -210,6 +212,8 @@ fun DetailScreen(
             }
 
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
+            HealthCard(connection = connection, vault = vault, checking = checking, onCheck = onCheck)
 
             if (editing) {
                 OutlinedTextField(

@@ -33,6 +33,8 @@ import java.util.Date
 fun ListScreen(
     connections: List<StoredConnection>,
     vaultState: VaultState,
+    checking: Set<String>,
+    onCheckAll: () -> Unit,
     onAdd: () -> Unit,
     onOpen: (String) -> Unit,
     onSettings: () -> Unit,
@@ -43,6 +45,9 @@ fun ListScreen(
             TopAppBar(
                 title = { Text("Umber") },
                 actions = {
+                    if (connections.isNotEmpty()) {
+                        TextButton(onClick = onCheckAll, enabled = checking.isEmpty()) { Text("Check all") }
+                    }
                     TextButton(onClick = onSettings) { Text("Settings") }
                     TextButton(onClick = onLock) { Text("Lock") }
                 },
@@ -87,7 +92,7 @@ fun ListScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(connections, key = { it.id }) { connection ->
-                    ConnectionCard(connection, onOpen = { onOpen(connection.id) })
+                    ConnectionCard(connection, checking = connection.id in checking, onOpen = { onOpen(connection.id) })
                 }
             }
         }
@@ -95,7 +100,7 @@ fun ListScreen(
 }
 
 @Composable
-private fun ConnectionCard(connection: StoredConnection, onOpen: () -> Unit) {
+private fun ConnectionCard(connection: StoredConnection, checking: Boolean, onOpen: () -> Unit) {
     Card(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
@@ -118,7 +123,22 @@ private fun ConnectionCard(connection: StoredConnection, onOpen: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
+            val check = connection.lastCheck
+            when {
+                checking -> Text("Checking…", style = MaterialTheme.typography.bodyMedium)
+                check == null -> Text(
+                    "Not checked yet",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                else -> Text(
+                    check.status.label() + " · checked " + ago(check.checkedAtMs),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = statusColor(check.status),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
                 "Relay: " + connection.relays.joinToString(", ") { relayHost(it) },
                 style = MaterialTheme.typography.bodySmall,

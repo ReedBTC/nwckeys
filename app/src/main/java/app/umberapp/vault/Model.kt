@@ -1,5 +1,7 @@
 package app.umberapp.vault
 
+import app.umberapp.nwc.HealthRecord
+
 import kotlinx.serialization.Serializable
 
 /** An encrypted value: the random nonce used, and the ciphertext. Both base64. */
@@ -23,6 +25,10 @@ data class StoredConnection(
     val usedIn: List<String> = emptyList(),
     val addedAtMs: Long,
     val sealed: SealedBlob,
+    /** The last health check: status, time and permitted methods. Public, like the rest of this entry. */
+    val lastCheck: HealthRecord? = null,
+    /** The balance and budget from the last check that read them, encrypted under the vault key (decision 13). */
+    val figures: SealedBlob? = null,
 )
 
 @Serializable

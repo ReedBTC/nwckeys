@@ -1,6 +1,10 @@
 package app.umberapp.vault
 
 import app.umberapp.nwc.ConnectionStringParser
+import app.umberapp.nwc.Figures
+import app.umberapp.nwc.HealthRecord
+import app.umberapp.nwc.HealthStatus
+import app.umberapp.nwc.Reading
 import app.umberapp.nwc.ParseResult
 import app.umberapp.nwc.ParsedConnection
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -8,6 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -196,5 +201,81 @@ class VaultTest {
         vault.load()
         vault.add(parsed, "Zaps", "", "")
         assertEquals(listOf("vault.json"), folder.root.list()!!.toList())
+    }
+
+    private val figures = Figures(
+        readAtMs = 5,
+        walletAlias = "Wallet",
+        balance = Reading.SHOWN,
+        balanceMsat = 123_456_789,
+        budget = Reading.SHOWN,
+        budgetUsedMsat = 1_000,
+        budgetTotalMsat = 987_654_321,
+        budgetPeriod = "monthly",
+    )
+
+    @Test fun aCheckIsStoredWithItsFiguresEncrypted() = scope.runTest {
+        val vault = vault()
+        vault.load()
+        val id = (vault.add(parsed, "Zaps", "", "") as AddResult.Saved).id
+        val record = HealthRecord(HealthStatus.WORKING, 7, listOf("get_info", "get_balance"), "nip44_v2")
+        assertEquals(EditResult.Done, vault.recordCheck(id, record, figures))
+
+        val reopened = vault()
+        reopened.load()
+        assertEquals(record, reopened.connections.value.single().lastCheck)
+        assertEquals(figures, reopened.readFigures(id))
+        // The status is public; the figures are not readable in the file.
+        val onDisk = file.readText()
+        assertTrue(onDisk.contains("WORKING"))
+        for (secretFigure in listOf("123456789", "987654321", "monthly", "Wallet\"")) {
+            assertFalse(secretFigure, onDisk.contains(secretFigure))
+        }
+    }
+
+    @Test fun figuresAreUnreadableWhileLocked() = scope.runTest {
+        val vault = vault()
+        vault.load()
+        val id = (vault.add(parsed, "Zaps", "", "") as AddResult.Saved).id
+        vault.recordCheck(id, HealthRecord(HealthStatus.WORKING, 7), figures)
+        key = null
+        assertNull(vault.readFigures(id))
+        // And a check that finishes after locking cannot store new figures.
+        assertEquals(EditResult.Failed, vault.recordCheck(id, HealthRecord(HealthStatus.WORKING, 8), figures))
+    }
+
+    @Test fun aCheckWithoutFiguresKeepsTheLastOnes() = scope.runTest {
+        val vault = vault()
+        vault.load()
+        val id = (vault.add(parsed, "Zaps", "", "") as AddResult.Saved).id
+        vault.recordCheck(id, HealthRecord(HealthStatus.WORKING, 7), figures)
+        vault.recordCheck(id, HealthRecord(HealthStatus.NO_ANSWER, 9), null)
+        assertEquals(HealthStatus.NO_ANSWER, vault.connections.value.single().lastCheck?.status)
+        assertEquals(figures, vault.readFigures(id))
+    }
+
+    @Test fun figuresMovedToAnotherConnectionCannotBeRead() = scope.runTest {
+        val vault = vault()
+        vault.load()
+        val first = (vault.add(parsed, "One", "", "") as AddResult.Saved).id
+        val second = (vault.add(parsed, "Two", "", "") as AddResult.Saved).id
+        vault.recordCheck(first, HealthRecord(HealthStatus.WORKING, 7), figures)
+        val sealed = vault.connections.value.first { it.id == first }.figures!!
+        val tampered = vault.connections.value.map { if (it.id == second) it.copy(figures = sealed) else it }
+        ConnectionStore(file).save(VaultFile(connections = tampered))
+        val reopened = vault()
+        reopened.load()
+        assertNull(reopened.readFigures(second))
+    }
+
+    @Test fun aCheckReadsTheSecretWithoutRevealingIt() = scope.runTest {
+        val vault = vault()
+        vault.load()
+        val id = (vault.add(parsed, "Zaps", "", "") as AddResult.Saved).id
+        val input = vault.openForCheck(id) as CheckInput.Ready
+        assertEquals(secret, input.target.secret.reveal())
+        assertEquals(listOf("wss://relay.example.com"), input.target.relays)
+        key = null
+        assertEquals(CheckInput.Locked, vault.openForCheck(id))
     }
 }

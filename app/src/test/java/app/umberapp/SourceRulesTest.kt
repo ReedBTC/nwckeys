@@ -40,17 +40,31 @@ class SourceRulesTest {
         assertEquals(emptyList<String>(), offenders(spending))
     }
 
-    @Test fun theAppHasNoNetworkAccessYet() {
-        // Milestone 1 never talks to the network. Milestone 3 replaces this with a check
-        // that connections are opened in exactly one place.
-        assertFalse(manifest.contains("android.permission.INTERNET"))
-        val networking = Regex("""java\.net\.(Socket|URL\b|HttpURLConnection)|okhttp|WebSocket|javax\.net""")
-        assertEquals(emptyList<String>(), offenders(networking))
+    @Test fun theNetworkHasOneDoor() {
+        // Milestone 3 replaced the no-network rule with this one. Only RelayDoor.kt may open a
+        // connection, and it only accepts wss:// relay addresses.
+        val networking = Regex("""java\.net\.(Socket|URL\b|HttpURLConnection)|okhttp|WebSocket|javax\.net|HttpClient|newCall\(""")
+        assertEquals(emptyList<String>(), offenders(networking, except = setOf("RelayDoor.kt")))
+        val door = sources.single { it.name == "RelayDoor.kt" }.readText()
+        assertTrue(door.contains("""if (!url.startsWith("wss://")) return null"""))
+        assertTrue(door.contains("followRedirects(false)"))
+        // No unencrypted traffic, whatever a library might try.
+        assertTrue(manifest.contains("""android:usesCleartextTraffic="false""""))
     }
 
-    @Test fun theOnlyPermissionIsTheFingerprintPrompt() {
+    @Test fun theOnlyPermissionsAreTheFingerprintPromptAndTheInternet() {
         val permissions = Regex("""<uses-permission[^>]*android:name="([^"]+)"""").findAll(manifest).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("android.permission.USE_BIOMETRIC"), permissions)
+        assertEquals(listOf("android.permission.USE_BIOMETRIC", "android.permission.INTERNET"), permissions)
+    }
+
+    @Test fun theWalletIsOnlyEverAskedTheThreeReadOnlyQuestions() {
+        // One door to the wallet: the only requests the app can build are get_info, get_balance
+        // and get_budget, and nothing but WalletCheck builds a request at all.
+        val built = Regex("""\b([A-Z][A-Za-z]*Method)\.create\(""")
+        val kinds = sources.flatMap { file -> built.findAll(file.readText()).map { it.groupValues[1] }.toList() }.toSet()
+        assertEquals(setOf("GetInfoMethod", "GetBalanceMethod", "GetBudgetMethod"), kinds)
+        assertEquals(emptyList<String>(), offenders(Regex("""createRequest"""), except = setOf("WalletCheck.kt")))
+        assertEquals(emptyList<String>(), offenders(Regex("""Nip47Client|buildRequest|Nip47Server""")))
     }
 
     @Test fun backupsAndDeviceTransferAreOff() {
@@ -123,7 +137,7 @@ class SourceRulesTest {
 
     @Test fun lockingForgetsTheVaultKeyAndThePhonesOwnPinIsNeverAccepted() {
         val app = sources.single { it.name == "UmberApp.kt" }.readText()
-        assertTrue(app.contains("onLocked = { keyRing.lock() }"))
+        assertTrue(app.contains("onLocked = { keyRing.lock(); checks.cancelAll() }"))
         assertEquals(emptyList<String>(), offenders(Regex("""DEVICE_CREDENTIAL""")))
     }
 

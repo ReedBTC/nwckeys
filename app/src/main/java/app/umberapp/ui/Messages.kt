@@ -1,9 +1,15 @@
 package app.umberapp.ui
 
+import app.umberapp.nwc.Figures
+import app.umberapp.nwc.HealthStatus
 import app.umberapp.nwc.ParseProblem
+import app.umberapp.nwc.Reading
 import app.umberapp.vault.KeyRing
 import app.umberapp.vault.KeyStorage
 import app.umberapp.vault.PinResult
+import java.text.DateFormat
+import java.text.NumberFormat
+import java.util.Date
 
 /** What the user is told when a pasted connection is rejected. None of these repeat the input. */
 fun ParseProblem.message(): String = when (this) {
@@ -73,4 +79,59 @@ fun keyStorageLine(storage: KeyStorage): String = when (storage) {
     KeyStorage.TRUSTED_ENVIRONMENT -> "The vault key is tied to this phone's secure hardware."
     KeyStorage.SOFTWARE -> "Warning: this phone has no secure hardware, so the vault key is tied to it in software only."
     KeyStorage.UNKNOWN, KeyStorage.NOT_CREATED -> ""
+}
+
+/** The status as one or two words, for the list and the detail screen. */
+fun HealthStatus.label(): String = when (this) {
+    HealthStatus.WORKING -> "Working"
+    HealthStatus.LIMITED -> "Working (limited)"
+    HealthStatus.REVOKED -> "Revoked"
+    HealthStatus.NO_ANSWER -> "No answer"
+    HealthStatus.RELAY_UNREACHABLE -> "Relay unreachable"
+}
+
+/** What the status does and does not prove. Silence is never described as revoked. */
+fun HealthStatus.explanation(): String = when (this) {
+    HealthStatus.WORKING -> "The wallet answered. This secret works."
+    HealthStatus.LIMITED ->
+        "The wallet answered but would not tell this connection its details. The secret is still recognised."
+    HealthStatus.REVOKED ->
+        "The wallet itself said this key no longer has a wallet connected. Apps using it will fail."
+    HealthStatus.NO_ANSWER ->
+        "The relay was reached but the wallet said nothing. The wallet may be offline, or the connection " +
+            "may have been revoked; from outside the two look the same."
+    HealthStatus.RELAY_UNREACHABLE ->
+        "None of this connection's relays could be reached, so this check says nothing about the secret."
+}
+
+/** Whole satoshis, rounded down, with digit grouping. Wallets report millisatoshis. */
+fun formatSats(msat: Long): String = NumberFormat.getIntegerInstance().format(msat / 1000) + " sats"
+
+fun balanceLine(figures: Figures): String = when (figures.balance) {
+    Reading.SHOWN -> formatSats(figures.balanceMsat ?: 0)
+    Reading.NOT_PERMITTED -> "Not permitted for this connection"
+    Reading.NOT_OFFERED, Reading.NONE_SET -> "The wallet doesn't report it"
+    Reading.NO_ANSWER -> "No answer"
+}
+
+fun budgetLine(figures: Figures): String = when (figures.budget) {
+    Reading.SHOWN -> {
+        val used = formatSats(figures.budgetUsedMsat ?: 0).removeSuffix(" sats")
+        val total = formatSats(figures.budgetTotalMsat ?: 0)
+        val period = when (figures.budgetPeriod) {
+            "daily" -> " today"
+            "weekly" -> " this week"
+            "monthly" -> " this month"
+            "yearly" -> " this year"
+            else -> ""
+        }
+        val renews = figures.budgetRenewsAt?.let {
+            ". Resets " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it * 1000))
+        }.orEmpty()
+        "$used of $total used$period$renews"
+    }
+    Reading.NONE_SET -> "No budget is set for this connection"
+    Reading.NOT_PERMITTED -> "Not permitted for this connection"
+    Reading.NOT_OFFERED -> "The wallet doesn't report a budget"
+    Reading.NO_ANSWER -> "No answer"
 }

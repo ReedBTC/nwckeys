@@ -1,7 +1,14 @@
 package app.umberapp.vault
 
+import app.umberapp.nwc.CheckTarget
+import app.umberapp.nwc.ConnectionStringParser
+import app.umberapp.nwc.Figures
+import app.umberapp.nwc.HealthRecord
+import app.umberapp.nwc.ParseResult
 import app.umberapp.nwc.ParsedConnection
 import app.umberapp.nwc.SecretText
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +41,16 @@ sealed interface EditResult {
     data object NotFound : EditResult
 
     data object Failed : EditResult
+}
+
+sealed interface CheckInput {
+    class Ready(val target: CheckTarget) : CheckInput
+
+    data object Locked : CheckInput
+
+    data object Unreadable : CheckInput
+
+    data object NotFound : CheckInput
 }
 
 sealed interface RevealResult {
@@ -177,6 +194,68 @@ class Vault(
         }
     }
 
+    /**
+     * Decrypts one connection for a health check. Unlike [reveal] it needs no fresh
+     * fingerprint or PIN: the secret signs the check's requests and is never shown or copied.
+     */
+    suspend fun openForCheck(id: String): CheckInput = withContext(io) {
+        mutex.withLock {
+            val entry = _connections.value.firstOrNull { it.id == id } ?: return@withLock CheckInput.NotFound
+            try {
+                val plain = cipher.open(entry.sealed, entry.id)
+                val text = String(plain, Charsets.UTF_8)
+                plain.fill(0)
+                when (val parsed = ConnectionStringParser.parse(text)) {
+                    is ParseResult.Ok -> CheckInput.Ready(
+                        CheckTarget(parsed.connection.walletPubkey, parsed.connection.relays, parsed.connection.secret),
+                    )
+                    is ParseResult.Invalid -> CheckInput.Unreadable
+                }
+            } catch (e: VaultLockedException) {
+                CheckInput.Locked
+            } catch (e: UnreadableSecretException) {
+                CheckInput.Unreadable
+            }
+        }
+    }
+
+    /**
+     * Stores a check's outcome. The status goes in the clear; [figures], when the check read
+     * any, are sealed under the vault key. A check that read none keeps the last figures.
+     */
+    suspend fun recordCheck(id: String, record: HealthRecord, figures: Figures?): EditResult = withContext(io) {
+        val sealed = try {
+            figures?.let { cipher.seal(figuresJson.encodeToString(Figures.serializer(), it).toByteArray(Charsets.UTF_8), figuresContext(id)) }
+        } catch (e: VaultLockedException) {
+            return@withContext EditResult.Failed
+        }
+        change(id) { it.copy(lastCheck = record, figures = sealed ?: it.figures) }
+    }
+
+    /** The last balance and budget read for this connection, or null when there are none or the app is locked. */
+    suspend fun readFigures(id: String): Figures? = withContext(io) {
+        val entry = _connections.value.firstOrNull { it.id == id } ?: return@withContext null
+        val blob = entry.figures ?: return@withContext null
+        try {
+            val plain = cipher.open(blob, figuresContext(id))
+            try {
+                figuresJson.decodeFromString(Figures.serializer(), String(plain, Charsets.UTF_8))
+            } finally {
+                plain.fill(0)
+            }
+        } catch (e: VaultLockedException) {
+            null
+        } catch (e: UnreadableSecretException) {
+            null
+        } catch (e: SerializationException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }
+
+    private fun figuresContext(id: String) = "$id/figures"
+
     /** Removes the entry from this app only. It does not revoke anything at the wallet. */
     suspend fun delete(id: String): Boolean = withContext(io) {
         mutex.withLock {
@@ -208,6 +287,7 @@ class Vault(
     }
 
     companion object {
+        private val figuresJson = Json { ignoreUnknownKeys = true }
         const val MAX_NAME = 60
         const val MAX_PURPOSE = 200
         const val MAX_LABEL = 40

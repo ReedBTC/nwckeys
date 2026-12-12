@@ -110,11 +110,14 @@ private fun UnlockedApp(graph: AppGraph, auth: AuthGateway, onStartOver: suspend
     val reAuth = remember { ReAuth(graph.keyRing, auth, scope) }
     val connections by graph.vault.connections.collectAsState()
     val vaultState by graph.vault.state.collectAsState()
+    val checking by graph.checks.running.collectAsState()
 
     when (val current = screen) {
         Screen.List -> ListScreen(
             connections = connections,
             vaultState = vaultState,
+            checking = checking,
+            onCheckAll = graph.checks::checkAll,
             onAdd = { screen = Screen.Add },
             onOpen = { id -> screen = Screen.Detail(id) },
             onSettings = { screen = Screen.Settings },
@@ -147,6 +150,8 @@ private fun UnlockedApp(graph: AppGraph, auth: AuthGateway, onStartOver: suspend
                     vault = graph.vault,
                     reAuth = reAuth,
                     clipboard = graph.clipboard,
+                    checking = connection.id in checking,
+                    onCheck = { graph.checks.check(connection.id) },
                     onBack = { screen = Screen.List },
                     onDeleted = { screen = Screen.List },
                 )

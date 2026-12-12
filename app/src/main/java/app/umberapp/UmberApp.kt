@@ -7,6 +7,9 @@ import android.os.SystemClock
 import app.umberapp.core.SafeLog
 import app.umberapp.core.SecretClipboard
 import app.umberapp.lock.LockController
+import app.umberapp.net.RelayDoor
+import app.umberapp.nwc.HealthChecks
+import app.umberapp.nwc.WalletCheck
 import app.umberapp.vault.ConnectionStore
 import app.umberapp.vault.KeyAuth
 import app.umberapp.vault.KeyRing
@@ -47,12 +50,20 @@ class AppGraph(app: Application) {
         note = { event, facts -> SafeLog.event(event, *facts.toTypedArray()) },
     )
 
-    val lock = LockController(nowMs = { SystemClock.elapsedRealtime() }, onLocked = { keyRing.lock() })
+    // Locking forgets the vault key and stops every health check in progress.
+    val lock = LockController(nowMs = { SystemClock.elapsedRealtime() }, onLocked = { keyRing.lock(); checks.cancelAll() })
 
     val vault = Vault(
         store = ConnectionStore(File(dataDir, "vault.json")),
         cipher = keyRing.cipher,
         nowMs = { System.currentTimeMillis() },
+        note = { event, facts -> SafeLog.event(event, *facts.toTypedArray()) },
+    )
+
+    val checks = HealthChecks(
+        vault = vault,
+        check = WalletCheck(RelayDoor()),
+        parent = scope,
         note = { event, facts -> SafeLog.event(event, *facts.toTypedArray()) },
     )
 

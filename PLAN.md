@@ -242,8 +242,8 @@ Differences from the plan above, all in the direction of less:
   Google's Biometric library; with Android 11 as the minimum it adds nothing.
 - **No DataStore library.** The inventory is one file, written to a temporary
   file and swapped in.
-- **The app has no network permission at all yet.** It arrives with Milestone 3.
-  A build check fails if it appears earlier.
+- **The app had no network permission at all** until Milestone 3, enforced by a
+  build check. Milestone 3 replaced that check with the one-door rule.
 - **The hardware window is 30 seconds.** The secure hardware uses the key only
   within 30 seconds of a fingerprint, face or PIN check. In practice: unlocking
   the app, then taking longer than that to paste and name a connection, means
@@ -545,6 +545,25 @@ second pass over the new network path. `README.md` says what the app now does.
 
 The rotation helper and the `logout` question (Milestone 4), background or
 scheduled checks, notifications, QR scanning.
+
+
+### As built (2026-12-12)
+
+Built as planned, with these differences:
+
+- **No MockWebServer.** The fake relay is written in the tests, and the fake
+  wallet is Quartz's own wallet-side code (`Nip47Server`), so the tests send
+  and receive the same messages a real wallet would.
+- **One extra build rule.** Besides the one-door rule for the network, a build
+  check fails if the app's code builds any wallet request other than get_info,
+  get_balance and get_budget, or uses Quartz's general-purpose wallet client.
+- **The end-to-end run** used a fake wallet on this box with a made-up key,
+  through relay.damus.io, against the release build on the emulator. Status,
+  methods and balance came back; the budget showed "No answer" because the
+  relay rate-limited the fake wallet's third reply, which the fake wallet's log
+  confirmed. The same budget answer passes in the unit tests.
+- **Not done yet:** the revoke measurement against Alby Hub, Minibits and
+  Primal. It needs real connections, so it happens on Reed's phone.
 
 ## Where this plan departs from the brief
 
