@@ -1,16 +1,16 @@
 #!/bin/bash
 # Drives the EMULATOR screen by text, for checking screens from a headless box. Never the phone.
-# Usage: tools/ui.sh dump | tap "Text" | pin 123456 | shot name | type "text". Files go to $NWCRING_UI_DIR (default /tmp/nwcring-ui).
+# Usage: tools/ui.sh dump | tap "Text" | pin 123456 | shot name | type "text". Files go to $UMBER_UI_DIR (default /tmp/umber-ui).
 # Drive the emulator's screen by text. Usage: ui.sh tap "Text" | ui.sh dump | ui.sh shot name | ui.sh type "text"
 A=~/android-sdk/platform-tools/adb
 E="-s emulator-5554"
-S=${NWCRING_UI_DIR:-/tmp/nwcring-ui}; mkdir -p $S
+export S=${UMBER_UI_DIR:-/tmp/umber-ui}; mkdir -p $S
 case "$1" in
   dump)
     $A $E shell uiautomator dump /sdcard/ui.xml >/dev/null && $A $E pull /sdcard/ui.xml $S/ui.xml >/dev/null 2>&1
     python3 - <<'PY'
 import re
-s=open("'"$S"'/ui.xml").read()
+s=open(__import__('os').environ['S']+'/ui.xml').read()
 for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="(\[[^"]*\])"',s):
     t,d,b=m.groups()
     if t or d: print(repr(t or d), b)
@@ -21,7 +21,7 @@ PY
     XY=$(python3 - "$2" <<'PY'
 import re,sys
 want=sys.argv[1]
-s=open("'"$S"'/ui.xml").read()
+s=open(__import__('os').environ['S']+'/ui.xml').read()
 nodes=[m.groups() for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s)]
 hit=next((n for n in nodes if want in (n[0],n[1])), None) or next((n for n in nodes if want in n[0] and len(n[0])<len(want)+20), None)
 if hit:

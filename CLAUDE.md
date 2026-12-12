@@ -1,14 +1,16 @@
-# NWC Ring — Claude Code Notes
+# Umber — Claude Code Notes
 
 An Android app that stores, organizes and health-checks **Nostr Wallet Connect
 (NIP-47) connection strings** from any wallet, in one encrypted place on the
-phone. It is an inventory and health tool, not a wallet.
+phone. It is an inventory and health tool, not a wallet. It was called NWC Ring
+until 2026-12-12 (decision 11 in `PLAN.md`); the repo folder on this box is
+still `~/nwcring`, and the release key still lives in `~/.config/nwcring/`.
 
 **Status: Milestone 2 is built and passes on the emulator (2026-10-11). It still
 has to be tried on Reed's Pixel 6a before it counts as done.** Milestone 1 was
 tried there on 2026-10-08.
 Decisions are in the table at the top of `PLAN.md`. The package name is
-`com.nwcring.app`.
+`app.umberapp`.
 
 **No real connection string ever goes into a chat, a test, a fixture or this
 box.** Wallet tests here run against a fake wallet and fake relay; real
@@ -94,7 +96,7 @@ review goes into `SECURITY_REVIEW.md` at M5, and ideally after M2.
 
 ## Layout and the three chokepoints
 
-`app/src/main/java/com/nwcring/app/`: `nwc/` the connection string parser (pure
+`app/src/main/java/app/umberapp/`: `nwc/` the connection string parser (pure
 Kotlin), `vault/` storage, the key ring and the three ciphers, `lock/` the lock
 state and the fingerprint prompt, `ui/` the Compose screens, `core/` the log and
 the clipboard.
@@ -137,7 +139,7 @@ export JAVA_HOME=$(ls -d ~/.jdks/jdk-21* | head -1) ANDROID_HOME=~/android-sdk
 - The release key and its password are in `~/.config/nwcring/` (never in the
   repo, never printed). Without them a release build is unsigned.
 - **Only release builds go on Reed's phone.** Debug builds allow screenshots and
-  `run-as`, and install beside the real app as `com.nwcring.app.debug`.
+  `run-as`, and install beside the real app as `app.umberapp.debug`.
 - **Two devices are usually attached** (the Pixel and the emulator): every adb
   call needs `-s emulator-5554` or `-s 26201JEGR08803`. Never install a debug or
   test APK on the Pixel.

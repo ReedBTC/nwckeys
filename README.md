@@ -1,4 +1,4 @@
-# NWC Ring
+# Umber
 
 An Android app that keeps your **Nostr Wallet Connect (NIP-47) connection
 strings** from any wallet in one encrypted place on your phone, so you can see

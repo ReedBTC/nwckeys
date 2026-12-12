@@ -25,5 +25,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "nwcring"
+rootProject.name = "umber"
 include(":app")

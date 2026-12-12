@@ -17,11 +17,11 @@ val signingProps = Properties().apply {
 }
 
 android {
-    namespace = "com.nwcring.app"
+    namespace = "app.umberapp"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.nwcring.app"
+        applicationId = "app.umberapp"
         minSdk = 30
         targetSdk = 36
         versionCode = 2

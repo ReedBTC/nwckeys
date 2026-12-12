@@ -1,4 +1,4 @@
-# NWC Ring — Plan
+# Umber — Plan
 
 **Milestone 2 is built and tested on the emulator (2026-10-11); the test on
 Reed's Pixel 6a is next.** Milestone 1 was installed on the Pixel 6a on
@@ -12,14 +12,15 @@ Settled by Reed on 2026-10-05.
 |---|---|---|
 | 1 | Which Nostr library | **Quartz**, pinned to one release. See "The Nostr library" below |
 | 2 | Oldest Android version supported | **Android 11.** Reed's phones are a Pixel 6a (the test phone) and a Pixel 8 (daily), both far newer |
-| 3 | Package name | **`com.nwcring.app`**, named for the project rather than for Reed. Background below |
+| 3 | Package name | **`com.nwcring.app`**, named for the project rather than for Reed. Replaced by decision 11. Background below |
 | 4 | License | **MIT** |
 | 5 | Backup | **No backup of secrets.** An export of the inventory only (names, wallets, "used in", no secrets) comes later |
 | 6 | How test builds reach the phone | **Installed straight onto the Pixel 6a over USB from this box.** GitHub Releases from Milestone 5, which is how the Pixel 8 and everyone else gets it |
 | 7 | The signing key | Created on this box at Milestone 1, stored outside the repo. Reed keeps an offline copy and its password; exact steps come with the key |
 | 8 | Emulator and test phone | **Both.** The emulator runs the automated tests unattended. The Pixel 6a is the real thing: a real secure chip and a real fingerprint sensor |
-| 9 | How the app unlocks | **NWC Ring gets its own PIN, set on first open**, with fingerprint as a shortcut. Decided 2026-10-08 after trying Milestone 1 on the phone: using the phone's own unlock as the app's unlock is not what wallet-type apps do, and whoever has the phone PIN should not automatically have this app too. Design in Milestone 2 below |
+| 9 | How the app unlocks | **Umber gets its own PIN, set on first open**, with fingerprint as a shortcut. Decided 2026-10-08 after trying Milestone 1 on the phone: using the phone's own unlock as the app's unlock is not what wallet-type apps do, and whoever has the phone PIN should not automatically have this app too. Design in Milestone 2 below |
 | 10 | How a connection string gets in | **A paste-into text field as well as the paste button.** Decided 2026-10-08. The field is treated like a password field so the keyboard does not learn from it. Goes into Milestone 2 |
+| 11 | Name and package | **The app is renamed Umber, package `app.umberapp`.** Decided 2026-12-12. Reed found "NWC Ring" a poor name. Umber is an earth pigment; it rhymes with Amber, the Nostr signer, and is one of the two ram gods of Fillory in Lev Grossman's *The Magicians*. The domain is `umberapp.app`, and the package is that domain written backwards. The icon keeps its shield with a raw-umber outline (#9C7B52). Changing the package makes the renamed app a new install on any phone; nothing was published, so nothing else is lost |
 
 Defaults in force unless Reed objects: auto-lock after 60 seconds idle and
 immediately when the app leaves the screen; clipboard cleared 60 seconds after
@@ -40,12 +41,14 @@ else picks the same one. Neither `reedbtc.com` nor `nwcring.com` is registered
 by anyone (checked 2026-10-05), so both options below are equally "unowned"
 today.
 
-Reed chose `com.nwcring.app`: it names the project, the same way the OnlyBoosts
+Reed first chose `com.nwcring.app`: it names the project, the same way the OnlyBoosts
 license does, and stays true if the project is ever handed to someone else.
 Registering `nwcring.com` would make the name properly his; the app works the
 same either way.
 
-It can still be changed freely until the first public release.
+It can still be changed freely until the first public release. It was, on
+2026-12-12: decision 11 renamed the app Umber, with the package `app.umberapp`,
+built from `umberapp.app`.
 
 ## The stack, in plain terms
 

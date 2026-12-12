@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- NWC Ring's icon: Reed's NWC mark (the orange card with the plug cut out, and the purple
-     corner) inside a white shield, drawn from nwcring-icon-18.svg (2026-10-08). The visible
+<!-- Umber's icon: Reed's NWC mark (the orange card with the plug cut out, and the purple
+     corner) inside a raw-umber shield (#9C7B52, 2026-12-12; white before), drawn from nwcring-icon-18.svg (2026-10-08). The visible
      circle of an adaptive icon is the centre 72 of this 108 viewport. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
@@ -12,7 +12,7 @@
         android:fillColor="#00000000"
         android:pathData="M54,24L80,33V54C80,70 68,80 54,86C40,80 28,70 28,54V33Z"
         android:strokeWidth="5"
-        android:strokeColor="#FFFFFF"
+        android:strokeColor="#9C7B52"
         android:strokeLineJoin="round" />
     <group
         android:pivotX="83.65"
