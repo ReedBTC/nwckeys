@@ -583,6 +583,89 @@ Built as planned, with these differences:
 - **Added after Reed's first look:** each list card shows the budget and the
   "used in" list under the status.
 
+## Milestone 5: the plan
+
+Written 2026-12-12 for Reed's approval. Milestone 4 is skipped (decision 15).
+At the end, NWC Keys 1.0.0 is on GitHub Releases and on Zapstore, signed by
+the same Android key as every test build, and listed under Reed's npub.
+
+### 1. Hardening
+
+- **Dependency checksums.** Gradle records the expected checksum of every
+  library and build tool and refuses to build if one changes. This protects
+  against a tampered download of Quartz, OkHttp or anything they bring.
+- **Dependency re-check.** Look for security fixes in Quartz, OkHttp and
+  secp256k1 since the pinned versions; update only for a real fix.
+- **Version 1.0.0** (version code 100, leaving room for patch releases).
+
+### 2. Final leak review (review 3)
+
+The whole app as it will ship, plus what only a real phone shows, on the
+Pixel 6a with the release build:
+
+- read the phone's system log during a full walk-through (add, check, reveal,
+  copy, lock) and confirm nothing from a connection appears;
+- the recent-apps view and a screenshot attempt show nothing;
+- the clipboard clears after 60 seconds;
+- Android reports the app's data as excluded from backup.
+
+Written up in `SECURITY_REVIEW.md`.
+
+### 3. The signing key backup
+
+The key in `~/.config/nwcring/` is the only thing that can sign updates. If it
+is lost, every installed copy is stranded. Reed makes one offline copy of the
+key file and its password (an encrypted USB stick or his password manager);
+the steps are written for him, and the password never passes through the chat.
+
+### 4. Words and pictures
+
+- README: what the app is, that its keys are wallet-connection keys and not an
+  nsec, how to install from Zapstore or GitHub, and how to check a download.
+- Zapstore listing: a short description and four or five screenshots, taken
+  from the debug build on the emulator with made-up connections (the release
+  build blocks screenshots).
+
+### 5. GitHub release
+
+`v1.0.0`: the signed APK, its SHA-256, the signing certificate fingerprint,
+and plain release notes. **Needs Reed's go at the time.**
+
+### 6. Zapstore
+
+- Install `zsp`, Zapstore's publishing tool (pinned, listed in
+  `DEPENDENCIES.md`), and add a `zapstore.yaml` to the repo.
+- **Claim the app**: prove the Android key belongs to Reed's npub, by signing
+  Zapstore's challenge with that key on this box.
+- **Sign with Amber**: Reed gives `zsp` a `bunker://` link from Amber, so his
+  npub signs the release events on his phone and his nsec never reaches this
+  box. The link is stored outside the repo, like the signing password.
+- Zapstore's relay may need to admit Reed's npub first; if `zsp` says so,
+  Reed asks the Zapstore team.
+- **Publishing is a Nostr event under Reed's name: needs his go at the time,
+  approved on his signer.**
+
+### 7. The domain
+
+nwckeys.com (bought 2026-12-12) gets one Cloudflare redirect to the GitHub page,
+switched to the Zapstore listing once it exists. No website.
+
+### What stays out
+
+Rotation (decision 15), the "likely disconnected" hint (decision 14), working
+out which apps used a connection (a later idea, below), an earthy theme, F-Droid
+and other stores.
+
+### Later idea: which apps used a connection
+
+Raised by Reed on 2026-12-12. Every app holding a connection signs with the
+same secret, so the protocol itself cannot tell apps apart. The payment history
+sometimes can: a podcast boost carries the app's name inside it, and a zap
+carries the Nostr zap request. Reading the history needs `list_transactions`
+(extension NWC-05), which is read-only but is not on the hard-line list today,
+and the history is more sensitive than a balance. At best this would suggest
+"used in" entries for Reed to confirm, never fill them in on its own.
+
 ## Where this plan departs from the brief
 
 - `get_budget` is treated as optional and wallet-specific, because NIP-47 was
