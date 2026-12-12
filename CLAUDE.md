@@ -1,10 +1,12 @@
-# Umber — Claude Code Notes
+# NWC Locker — Claude Code Notes
 
 An Android app that stores, organizes and health-checks **Nostr Wallet Connect
 (NIP-47) connection strings** from any wallet, in one encrypted place on the
-phone. It is an inventory and health tool, not a wallet. It was called NWC Ring
-until 2026-12-12 (decision 11 in `PLAN.md`); the repo folder on this box is
-still `~/nwcring`, and the release key still lives in `~/.config/nwcring/`.
+phone. It is an inventory and health tool, not a wallet. It was called NWC Ring,
+then briefly Umber (decision 11), and became **NWC Locker** on 2026-12-12
+(decision 16 in `PLAN.md`; domain nwclocker.com, written NWCLocker.com in
+public). The repo is ReedBTC/nwclocker, but the folder on this box is still
+`~/nwcring`, and the release key still lives in `~/.config/nwcring/`.
 
 **Status: Milestones 2 and 3 were tried on Reed's Pixel 6a on 2026-12-12 and
 count as done** (PIN felt fast; fingerprint, lock on Home, "used in", the
@@ -13,7 +15,7 @@ not tried on the phone). Milestone 4 (rotation helper) is skipped for the
 first release (decision 15); Milestone 5, hardening and the first public
 release, is next and starts with a plan.
 Decisions are in the table at the top of `PLAN.md`. The package name is
-`app.umberapp`.
+`com.nwclocker`.
 
 **No real connection string ever goes into a chat, a test, a fixture or this
 box.** Wallet tests here run against a fake wallet and fake relay; real
@@ -99,7 +101,7 @@ review goes into `SECURITY_REVIEW.md` at M5, and ideally after M2.
 
 ## Layout and the three chokepoints
 
-`app/src/main/java/app/umberapp/`: `nwc/` the connection string parser (pure
+`app/src/main/java/com/nwclocker/`: `nwc/` the connection string parser (pure
 Kotlin) and the health checks (`WalletCheck`, `HealthChecks`), `net/RelayDoor.kt`
 the only file that opens a network connection, `vault/` storage, the key ring and the three ciphers, `lock/` the lock
 state and the fingerprint prompt, `ui/` the Compose screens, `core/` the log and
@@ -143,7 +145,7 @@ export JAVA_HOME=$(ls -d ~/.jdks/jdk-21* | head -1) ANDROID_HOME=~/android-sdk
 - The release key and its password are in `~/.config/nwcring/` (never in the
   repo, never printed). Without them a release build is unsigned.
 - **Only release builds go on Reed's phone.** Debug builds allow screenshots and
-  `run-as`, and install beside the real app as `app.umberapp.debug`.
+  `run-as`, and install beside the real app as `com.nwclocker.debug`.
 - **Two devices are usually attached** (the Pixel and the emulator): every adb
   call needs `-s emulator-5554` or `-s 26201JEGR08803`. Never install a debug or
   test APK on the Pixel.

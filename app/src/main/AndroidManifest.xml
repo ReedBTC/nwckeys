@@ -11,7 +11,7 @@
 
     <!-- App data never leaves the phone: no cloud backup, no device-to-device transfer. -->
     <application
-        android:name=".UmberApp"
+        android:name=".NwcLockerApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
@@ -20,7 +20,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
-        android:theme="@style/Theme.Umber"
+        android:theme="@style/Theme.NwcLocker"
         tools:targetApi="36">
         <activity
             android:name=".MainActivity"

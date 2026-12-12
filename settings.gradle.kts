@@ -25,5 +25,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "umber"
+rootProject.name = "nwclocker"
 include(":app")

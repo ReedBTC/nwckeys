@@ -1,10 +1,10 @@
 #!/bin/bash
 # Drives the EMULATOR screen by text, for checking screens from a headless box. Never the phone.
-# Usage: tools/ui.sh dump | tap "Text" | pin 123456 | shot name | type "text". Files go to $UMBER_UI_DIR (default /tmp/umber-ui).
+# Usage: tools/ui.sh dump | tap "Text" | pin 123456 | shot name | type "text". Files go to $NWCLOCKER_UI_DIR (default /tmp/nwclocker-ui).
 # Drive the emulator's screen by text. Usage: ui.sh tap "Text" | ui.sh dump | ui.sh shot name | ui.sh type "text"
 A=~/android-sdk/platform-tools/adb
 E="-s emulator-5554"
-export S=${UMBER_UI_DIR:-/tmp/umber-ui}; mkdir -p $S
+export S=${NWCLOCKER_UI_DIR:-/tmp/nwclocker-ui}; mkdir -p $S
 case "$1" in
   dump)
     $A $E shell uiautomator dump /sdcard/ui.xml >/dev/null && $A $E pull /sdcard/ui.xml $S/ui.xml >/dev/null 2>&1
