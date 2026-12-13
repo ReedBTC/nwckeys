@@ -154,3 +154,66 @@ encryption key; neither reveals it.
 - **The fingerprint or PIN is not asked again for a check**, only for reveal and
   copy. A check uses the secret but never shows it. Decided in the Milestone 3
   plan.
+
+## Review 3: before the first release, 2026-12-13
+
+Scope: the signed release build (1.0.0) on Reed's Pixel 6a (Android 16), with
+his real connections, rather than the emulator. The question is whether what
+the earlier reviews found in the code also holds on a real phone.
+
+### Method
+
+- **The log.** Everything NWC Keys wrote to the phone's log was recorded during
+  three walk-throughs: unlock by PIN and by fingerprint, "Check all" (Working,
+  with figures), opening a connection, Reveal, Copy, leaving through the
+  recent-apps view, and coming back. Adding a connection was not repeated on
+  the Pixel; its log lines were read on the emulator in Review 1. The record was searched for 64-character
+  hex runs, `walletconnect`, `secret`, `nsec1`, `npub1`, `relay=`, `wss://`,
+  `lud16` and `sats`; only the number of matches was printed, never the
+  matching text, so a leak would not have reached the review either.
+- **The screen.** Every two seconds the phone's screen was captured and only
+  the share of non-black pixels was recorded; no image was kept.
+- **Reed's eyes** for the recent-apps view, which a capture cannot judge.
+
+### Checked, and clean
+
+- **Logs.** Zero matches for every pattern. NWC Keys' own lines were outcomes
+  and counts only: `unlocked with=pin`, `check_all count=1`,
+  `check_done status=WORKING figures=true`, `confirmed with=fingerprint`,
+  `revealed`, `copied`, `locked reason=paused`. The other lines are Android's
+  own (keyboard, window and graphics notices) and carry no app data.
+- **Screenshots.** With NWC Keys in front, captures were 0.3% non-black (the
+  system bars) on every screen, the revealed connection included. Two
+  readings of about 4% came just after the fingerprint prompt closed; with
+  nothing of the app visible in any other capture, they are the prompt's own
+  fade.
+- **Backups.** The installed app's flags show backup off and the build not
+  debuggable.
+- **Clipboard.** The log shows `copied` at 20:32:30 and `clipboard_cleared` at
+  20:33:30, exactly 60 seconds; Reed had confirmed the clear by hand earlier.
+- **Leaving the app.** Going Home or to another app locks it at once; coming
+  back asks for the PIN or a fingerprint. The recent-apps card of an app that
+  was left is blank.
+
+### Found and fixed in this review
+
+1. **The recent-apps view showed the live screen, connections and all.**
+   While the user swipes up and holds, Android 16 shows the app's live window,
+   not a stored picture. At that moment the app has not been paused, so it has
+   not locked, and the screenshot block does not apply to that view (confirmed
+   on the emulator: the app stays in front, fully resumed, with the recent-apps
+   view open). Anyone looking at the phone could read what was on screen; no
+   image was stored and nothing left the phone. Fixed: whenever the window
+   loses focus, a plain cover is drawn over everything. A build check keeps
+   it. Verified on the emulator and by Reed on the Pixel: the card is blank.
+   As a side effect the screen behind the fingerprint prompt, the app's own
+   confirmations and the notification shade is blank too.
+
+### Known and accepted
+
+- **A fraction of a second of the swipe** may show the screen before the cover
+  is drawn. It is the same screen the user was already looking at.
+- **The recent-apps view alone does not lock the app.** Choosing its card again
+  straight away can return to it unlocked; choosing another app, or Home, locks it. Locking on
+  focus loss would also lock behind every fingerprint prompt and confirmation.
+  The idle lock (60 seconds) still applies.
