@@ -619,6 +619,10 @@ is lost, every installed copy is stranded. Reed makes one offline copy of the
 key file and its password (an encrypted USB stick or his password manager);
 the steps are written for him, and the password never passes through the chat.
 
+**Done 2026-12-13** for the decision 18 key: Reed copied the key (as base64
+text) and `signing.properties` into his password manager from his own
+terminal; nothing passed through the chat.
+
 ### 4. Words and pictures
 
 - README: what the app is, that its keys are wallet-connection keys and not an
