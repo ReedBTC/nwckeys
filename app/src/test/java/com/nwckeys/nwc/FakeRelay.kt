@@ -45,6 +45,9 @@ class FakeWallet(
     val balanceMsat: Long = 21_000_000,
     /** null: answer get_budget with an empty result (no budget set). */
     val budget: LongArray? = longArrayOf(1_000_000, 100_000_000),
+    /** What the wallet calls itself in get_info, and when its budget renews (unix seconds). */
+    val alias: String = "Fake wallet",
+    val renewsAt: Long = 1_900_000_000,
     /** Sign answers with a different key, as a forger would. */
     val forgeSigner: Boolean = false,
     /** Answer a different request than the one asked. */
@@ -99,12 +102,12 @@ class FakeWallet(
             Behaviour.Silent -> null
             is Behaviour.Refuse -> server.respondError(request, rule.code, "refused", resultType = method)
             Behaviour.Answer -> when (method) {
-                NwcMethod.GET_INFO -> server.respondGetInfo(target, alias = "Fake wallet", methods = methods)
+                NwcMethod.GET_INFO -> server.respondGetInfo(target, alias = alias, methods = methods)
                 NwcMethod.GET_BALANCE -> server.respondGetBalance(target, balanceMsat)
                 NwcMethod.GET_BUDGET -> if (budget == null) {
                     server.respondGetBudget(target)
                 } else {
-                    server.respondGetBudget(target, budget[0], budget[1], 1_900_000_000, "monthly")
+                    server.respondGetBudget(target, budget[0], budget[1], renewsAt, "monthly")
                 }
                 else -> server.respondError(request, NwcErrorCode.NOT_IMPLEMENTED, "no", resultType = method)
             }

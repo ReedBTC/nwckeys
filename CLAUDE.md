@@ -162,13 +162,15 @@ export JAVA_HOME=$(ls -d ~/.jdks/jdk-21* | head -1) ANDROID_HOME=~/android-sdk
   `input tap`): `dump`, `tap "Text"`, `pin 123456`, `shot name`. Text with `&`
   must be single-quoted for the device shell, and spaces typed with `input
   text` are `%s`.
-- `LiveFakeWalletRunner` is not a test either: with `UMBER_FAKE_WALLET_RELAY`
-  (a `wss://` relay) and `UMBER_FAKE_WALLET_OUT` (a scratch file) set, it runs a
+- `LiveFakeWalletRunner` is not a test either: with `NWCKEYS_FAKE_WALLET_RELAY`
+  (a `wss://` relay) and `NWCKEYS_FAKE_WALLET_OUT` (a scratch file) set, it runs a
   fake wallet with a throwaway key on that relay and writes a made-up
   connection string for it. Seed that onto the emulator's clipboard to test a
   check end to end. It pauses 1.5 s before each reply because public relays
   throttle fast publishers; on 2026-12-12 nos.lol worked and relay.damus.io
-  rate-limited, then refused this box.
+  rate-limited, then refused this box. `NWCKEYS_FAKE_WALLET_PROFILES` runs
+  several at once (`balance:used:total:alias;...`); that is how the
+  screenshots in `docs/screenshots/` were made on 2026-12-13.
 - `SeedClipboardTest` is not a test: it puts made-up text on the emulator's
   clipboard so the add screen can be driven by hand.
 - Stop the emulator and run `./gradlew --stop` when finished.

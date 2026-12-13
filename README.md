@@ -2,54 +2,66 @@
 
 An Android app that keeps your **Nostr Wallet Connect (NIP-47) connection
 strings** from any wallet in one encrypted place on your phone, so you can see
-what you have, check that each one still works, and rotate one without losing
-track of where it was pasted.
+what you have, which apps each one is pasted into, and whether each one still
+works.
 
 It is an inventory and health tool. **It is not a wallet and it never spends.**
 
-> **Status: early development (Milestone 2 of 5).** It can lock behind its own
-> PIN or a fingerprint, store, organise, reveal, copy and delete connections. It
-> cannot yet health-check them. It has had one leak review
-> (`SECURITY_REVIEW.md`) but not its final one. Do not put a connection with a
-> meaningful budget in it yet.
+The keys it holds are wallet-connection keys: the secret inside each
+`nostr+walletconnect://` string, which a wallet creates for one connection and
+can revoke at any time. **They are not your Nostr identity key (nsec)**, and
+NWC Keys never asks for one.
 
-## Why it exists
+<p>
+<img src="docs/screenshots/1-list.png" width="180" alt="The list of connections, each with its status, budget and the apps it is used in">
+<img src="docs/screenshots/2-detail.png" width="180" alt="One connection: hidden secret, health check, balance and budget">
+<img src="docs/screenshots/3-noanswer.png" width="180" alt="A connection whose wallet did not answer">
+<img src="docs/screenshots/4-add.png" width="180" alt="Adding a connection from the clipboard">
+<img src="docs/screenshots/5-lock.png" width="180" alt="The app's own PIN lock">
+</p>
+
+The screenshots show made-up connections to a test wallet.
+
+## Purpose
 
 Many people do not create one wallet connection per app. They create one per
 *purpose* ("Nostr zaps", "Podcasting") and paste it into every app that serves
 that purpose, each with its own budget in the wallet. That leaves two problems:
 
 - **Inventory.** Secrets from several wallets, and no one place to see them.
-- **Rotation.** Replacing a shared secret means re-pasting the new one into
-  every app that had the old one, and remembering which apps those were.
+- **Rotation.** Replacing a shared secret means pasting the new one into every
+  app that had the old one, and remembering which apps those were.
 
-## What it does and does not do
+NWC Keys keeps the inventory, and the "used in" list on each connection is the
+list of places to paste a replacement.
 
-Does, today:
+## Features
 
-- Locks behind a PIN of its own, with fingerprint as an optional shortcut. The
-  phone's PIN is never accepted. Locks again the moment it leaves the screen
-  and after 60 seconds without a touch.
-- Takes a connection string pasted into a password-style field or read from the
-  clipboard, checks it, and stores it encrypted under a vault key that is itself
-  locked by your PIN and by the phone's secure hardware.
-- Shows each connection's wallet, relays, notes and a "used in" list of the apps
-  you pasted it into.
-- Reveals or copies a connection only after a fresh fingerprint or PIN check.
-  A revealed one hides again after 30 seconds; a copied one is flagged sensitive
-  and the clipboard is cleared after 60.
+- **Its own lock.** A PIN of its own (6 to 16 digits), with fingerprint as an
+  optional shortcut; the phone's PIN or pattern is never accepted. The app
+  locks the moment it leaves the screen and after 60 seconds without a touch.
+- **Encrypted storage.** Each connection string is encrypted under a vault key,
+  and the vault key is itself locked by your PIN and by the phone's secure
+  hardware.
+- **Adding a connection.** Paste into a password-style field or read it from
+  the clipboard. The string is checked before it is saved, and a malformed one
+  is rejected with a plain message.
+- **Organising.** A name, the wallet it came from, notes, and a "used in" list
+  of the apps it was pasted into.
+- **Reveal and copy.** Only after a fresh fingerprint or PIN. A revealed string
+  hides again after 30 seconds; a copied one is flagged sensitive and the
+  clipboard is cleared after 60.
+- **Health checks.** Per connection or all at once, and only when you tap. The
+  app asks the wallet three read-only questions over the connection's own
+  relay: its details (`get_info`), its balance (`get_balance`) and its budget
+  (`get_budget`), each only if the connection is allowed to ask it. The status
+  is reported honestly: a wallet that says nothing is shown as "No answer",
+  never as "Revoked", because an offline wallet and a revoked connection look
+  the same from outside.
+- **No screenshots.** Screenshots, screen recording and the recent-apps preview
+  show nothing.
 
-- Checks a connection, or all of them at once, by asking the wallet three
-  read-only questions over the connection's own relay: its details
-  (`get_info`), its balance (`get_balance`) and its budget (`get_budget`), each
-  only if the connection is allowed to ask it. Shows an honest status (see
-  `THREAT_MODEL.md`: silence is never called "revoked"), the methods the
-  connection may use, the balance, and the budget where the wallet reports one.
-  Checks run only when you tap; the balance and budget are stored encrypted.
-
-Will do (see `PLAN.md`): a rotation helper.
-
-Never does:
+## What It Never Does
 
 - Pay, create invoices, or call any wallet method that moves or requests money.
 - Use accounts, servers, cloud sync, analytics, crash reporting or ads.
@@ -57,28 +69,48 @@ Never does:
   strings, and only over encrypted (`wss://`) connections.
 - Back anything up. A new phone starts empty.
 
-## The risk, plainly
+## The Risk
 
 Putting every connection in one app makes that app worth attacking. The limit on
 what a stolen connection can cost you is **the budget you set for it in your
 wallet**, not anything this app does. A connection with no budget has no limit
 short of the wallet's balance. Set budgets.
 
-If you lose your phone: revoke your connections in your wallets and issue new
-ones. The full reasoning, including what the app does not protect against, is in
-[`THREAT_MODEL.md`](THREAT_MODEL.md).
+If you lose your phone, revoke your connections in your wallets and issue new
+ones. If you forget your NWC Keys PIN, there is no recovery: you start over and
+add your connections again. The full reasoning, including what the app does not
+protect against, is in [`THREAT_MODEL.md`](THREAT_MODEL.md), and the three
+reviews that hunted for leaks are in [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md).
 
-## Checking a build is genuine
+## Installation
 
-Release builds are signed with one key. Its certificate fingerprint (SHA-256) is:
+NWC Keys needs Android 11 or newer.
+
+**From Zapstore.** Search for NWC Keys in the [Zapstore](https://zapstore.dev)
+app and install it. Zapstore checks the signature for you and offers updates.
+
+**From GitHub.** Download the `.apk` file from the
+[latest release](https://github.com/ReedBTC/nwckeys/releases/latest) on your
+phone and open it. Android will ask you to allow installs from your browser or
+file manager the first time; allow it for that one app. Updates are installed
+the same way, over the top of the old version, and keep your connections.
+
+## Checking a Download
+
+Every release is signed with the same key. Its certificate fingerprint
+(SHA-256) is:
 
 ```
-E9:6C:DB:77:8A:D3:46:D6:0D:BC:68:CF:23:70:B8:EF:9C:78:E8:59:E2:5C:4F:04:82:AB:02:41:05:25:37:0D
+3D:BE:E9:99:5E:33:51:26:EE:D5:52:09:4F:B0:21:D7:8E:E6:52:A6:03:7E:91:65:38:EF:B9:4E:AF:2F:BE:72
 ```
 
-`apksigner verify --print-certs <file>.apk` should print the same digest.
+On a computer with the Android SDK, `apksigner verify --print-certs <file>.apk`
+should print the same digest. On the phone, the
+[AppVerifier](https://github.com/soupslurpr/AppVerifier) app shows it for an
+installed app. Each GitHub release also lists the SHA-256 of the `.apk` file
+itself. Android refuses to install an update signed by any other key.
 
-## Building it yourself
+## Building It Yourself
 
 Needs JDK 21 and the Android SDK (platform 37).
 
@@ -89,11 +121,13 @@ Needs JDK 21 and the Android SDK (platform 37).
 ```
 
 The encryption tests need a phone or emulator with a screen lock:
-`./gradlew :app:connectedDebugAndroidTest`.
+`./gradlew :app:connectedDebugAndroidTest`. Every dependency is pinned and
+checked against a recorded checksum (`gradle/verification-metadata.xml`).
 
 ## Documents
 
 - [`THREAT_MODEL.md`](THREAT_MODEL.md): what is protected, from whom, and what is left over.
+- [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md): the three leak-hunting reviews and what each found.
 - [`PLAN.md`](PLAN.md): decisions, design, and the milestones.
 - [`DEPENDENCIES.md`](DEPENDENCIES.md): every library in the app and why.
 
