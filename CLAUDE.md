@@ -148,7 +148,11 @@ export JAVA_HOME=$(ls -d ~/.jdks/jdk-21* | head -1) ANDROID_HOME=~/android-sdk
   `run-as`, and install beside the real app as `com.nwckeys.debug`.
 - **Two devices are usually attached** (the Pixel and the emulator): every adb
   call needs `-s emulator-5554` or `-s 26201JEGR08803`. Never install a debug or
-  test APK on the Pixel.
+  test APK on the Pixel. Another project's emulator (`onlyboosts-api36`) is
+  sometimes running too and serials are handed out first come, first served:
+  boot this one with `-avd nwcring-api36` and check `adb -s <serial> emu avd
+  name` before trusting `emulator-5554` (on 2026-12-13 the OnlyBoosts session
+  reached this AVD by mistake; it was cleaned up).
 - The emulator AVD has PIN 1234 and one enrolled fingerprint (`adb -s
   emulator-5554 emu finger touch 1` touches the sensor). After a boot, unlock it
   once (wake, menu, type 1234, enter) or apps refuse to start ("not encryption
