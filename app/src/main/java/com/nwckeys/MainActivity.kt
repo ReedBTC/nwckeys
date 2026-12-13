@@ -7,8 +7,14 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.setValue
 import com.nwckeys.core.SafeLog
 import com.nwckeys.lock.Authenticator
@@ -19,6 +25,7 @@ class MainActivity : ComponentActivity() {
     private val graph get() = (application as NwcKeysApp).graph
     private lateinit var authenticator: Authenticator
     private var visits by mutableIntStateOf(0)
+    private var covered by mutableStateOf(false)
     private var inFront = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,7 +44,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             NwcKeysTheme {
-                AppRoot(graph = graph, auth = authenticator, visits = visits)
+                Box(Modifier.fillMaxSize()) {
+                    AppRoot(graph = graph, auth = authenticator, visits = visits)
+                    // A plain cover while the window is not focused. The recent-apps view shows
+                    // the app's live screen during the swipe, before the app is paused and
+                    // locked, and FLAG_SECURE does not hide that view; the cover does. It also
+                    // sits behind the app's own dialogs, the fingerprint prompt and the
+                    // notification shade.
+                    if (covered) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
+                }
             }
         }
     }
@@ -47,6 +62,11 @@ class MainActivity : ComponentActivity() {
         inFront = true
         visits++
         graph.clipboard.clearIfOverdue()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        covered = !hasFocus
     }
 
     override fun onPause() {

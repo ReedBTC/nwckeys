@@ -144,6 +144,8 @@ class SourceRulesTest {
     @Test fun screenshotsAreBlockedForTheWholeWindow() {
         val activity = sources.single { it.name == "MainActivity.kt" }.readText()
         assertTrue(activity.contains("FLAG_SECURE"))
+        // The recent-apps view shows the live screen before the app pauses; the cover hides it.
+        assertTrue(activity.contains("covered = !hasFocus"))
     }
 
     @Test fun theVaultFileLivesWhereBackupsNeverLook() {
