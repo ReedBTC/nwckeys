@@ -9,8 +9,8 @@ plugins {
 // The release signing key lives outside the repository and is never committed.
 // Without it a release build is simply left unsigned.
 val signingFile = File(
-    System.getenv("NWCRING_SIGNING_PROPERTIES")
-        ?: "${System.getProperty("user.home")}/.config/nwcring/signing.properties",
+    System.getenv("NWCKEYS_SIGNING_PROPERTIES")
+        ?: "${System.getProperty("user.home")}/.config/nwckeys/signing.properties",
 )
 val signingProps = Properties().apply {
     if (signingFile.isFile) signingFile.inputStream().use { load(it) }

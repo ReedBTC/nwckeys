@@ -16,7 +16,7 @@ Settled by Reed on 2026-10-05.
 | 4 | License | **MIT** |
 | 5 | Backup | **No backup of secrets.** An export of the inventory only (names, wallets, "used in", no secrets) comes later |
 | 6 | How test builds reach the phone | **Installed straight onto the Pixel 6a over USB from this box.** GitHub Releases from Milestone 5, which is how the Pixel 8 and everyone else gets it |
-| 7 | The signing key | Created on this box at Milestone 1, stored outside the repo. Reed keeps an offline copy and its password; exact steps come with the key |
+| 7 | The signing key | Created on this box at Milestone 1, stored outside the repo. Reed keeps an offline copy and its password; exact steps come with the key. The key itself was replaced by decision 18 |
 | 8 | Emulator and test phone | **Both.** The emulator runs the automated tests unattended. The Pixel 6a is the real thing: a real secure chip and a real fingerprint sensor |
 | 9 | How the app unlocks | **NWC Keys gets its own PIN, set on first open**, with fingerprint as a shortcut. Decided 2026-10-08 after trying Milestone 1 on the phone: using the phone's own unlock as the app's unlock is not what wallet-type apps do, and whoever has the phone PIN should not automatically have this app too. Design in Milestone 2 below |
 | 10 | How a connection string gets in | **A paste-into text field as well as the paste button.** Decided 2026-10-08. The field is treated like a password field so the keyboard does not learn from it. Goes into Milestone 2 |
@@ -27,6 +27,7 @@ Settled by Reed on 2026-10-05.
 | 15 | Milestone 4, the rotation helper | **Skipped for the first release.** Decided 2026-12-12. Reed: a nice-to-have, not a need; NWC Keys is infrastructure and should ship. The `logout` question goes with it. Can return as a later feature |
 | 16 | Name and package, again | Replaced by decision 17. **The app is renamed NWC Locker, package `com.nwclocker`**, replacing decision 11 before anything was published. Decided 2026-12-12. Reed went off Umber; he wanted a name that says what the app does (a place that holds keys) without "vault", which sounds hard to get into. The domain is `nwclocker.com`, written **NWCLocker.com** in public so it does not read as "NW Clocker". The shield icon with the raw-umber outline stays. This is the last free rename: the package is fixed from the first public release |
 | 17 | Name and package, final | **The app is NWC Keys, package `com.nwckeys`**, replacing decision 16 before anything was published. Decided 2026-12-12. Reed worried "NWC Locker" could read as something that locks your connections (Android has a whole category of "app lockers"). The secret in a connection string really is a key (a Nostr private key made for that one connection), so the name is literally accurate. Known catch: in Nostr "keys" often means your nsec, so the description must say these are wallet-connection keys. Domain `nwckeys.com`. Icon unchanged. The package is fixed from the first public release |
+| 18 | The signing key, replaced | **A new release key, `CN=Reed`, used for NWC Keys only**, in `~/.config/nwckeys/` (`release.p12`, `signing.properties`). Decided 2026-12-13, before anything was published. Reed noticed the Milestone 1 key was filed under the old name; its certificate also said `CN=NWC Ring`, which anyone inspecting the APK would see forever. One key per app, as Google Play does by default: a leak then reaches one app, not all of them. OnlyBoosts has its own. The old key in `~/.config/nwcring/` signed only test builds; Reed may delete it once the new one is backed up. Cost: NWC Keys on the Pixel had to be uninstalled and reinstalled once |
 
 Defaults in force unless Reed objects: auto-lock after 60 seconds idle and
 immediately when the app leaves the screen; clipboard cleared 60 seconds after
@@ -613,7 +614,7 @@ Written up in `SECURITY_REVIEW.md`.
 
 ### 3. The signing key backup
 
-The key in `~/.config/nwcring/` is the only thing that can sign updates. If it
+The key in `~/.config/nwckeys/` (decision 18) is the only thing that can sign updates. If it
 is lost, every installed copy is stranded. Reed makes one offline copy of the
 key file and its password (an encrypted USB stick or his password manager);
 the steps are written for him, and the password never passes through the chat.

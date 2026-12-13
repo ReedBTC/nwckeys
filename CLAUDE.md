@@ -6,7 +6,7 @@ phone. It is an inventory and health tool, not a wallet. It was called NWC Ring,
 then on 2026-12-12 briefly Umber and NWC Locker (decisions 11 and 16), and
 settled on **NWC Keys** the same day (decision 17 in `PLAN.md`; domain
 nwckeys.com). The repo is ReedBTC/nwckeys, but the folder on this box is still
-`~/nwcring`, and the release key still lives in `~/.config/nwcring/`.
+`~/nwcring`. The release key is in `~/.config/nwckeys/` (decision 18).
 
 **Status: Milestones 2 and 3 were tried on Reed's Pixel 6a on 2026-12-12 and
 count as done** (PIN felt fast; fingerprint, lock on Home, "used in", the
@@ -142,7 +142,7 @@ export JAVA_HOME=$(ls -d ~/.jdks/jdk-21* | head -1) ANDROID_HOME=~/android-sdk
 ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
 ```
 
-- The release key and its password are in `~/.config/nwcring/` (never in the
+- The release key and its password are in `~/.config/nwckeys/` (never in the
   repo, never printed). Without them a release build is unsigned.
 - **Only release builds go on Reed's phone.** Debug builds allow screenshots and
   `run-as`, and install beside the real app as `com.nwckeys.debug`.
