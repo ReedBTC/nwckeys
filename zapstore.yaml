@@ -1,0 +1,39 @@
+# Zapstore listing for NWC Keys. Read by `zsp`, which Reed runs himself: it signs
+# with his npub through Amber, and nothing secret belongs in this file.
+repository: https://github.com/ReedBTC/nwckeys
+release_source: https://github.com/ReedBTC/nwckeys
+name: NWC Keys
+summary: Keep, organise and health-check your Nostr Wallet Connect connections in one encrypted place.
+description: |
+  NWC Keys keeps the Nostr Wallet Connect (NIP-47) connection strings from all
+  your wallets in one encrypted place on your phone. It shows what you have,
+  which apps each connection is pasted into, and whether each one still works.
+
+  It is an inventory and health tool. **It is not a wallet and it never spends.**
+  The keys it holds are wallet-connection keys, which a wallet creates for one
+  connection and can revoke at any time; they are not your Nostr identity key
+  (nsec), and NWC Keys never asks for one.
+
+  - Its own PIN lock, with fingerprint as an optional shortcut.
+  - Each connection encrypted under a key held by the phone's secure hardware.
+  - Names, notes and a "used in" list of the apps each connection was pasted into.
+  - Reveal or copy only after a fresh fingerprint or PIN; the clipboard is
+    cleared after 60 seconds.
+  - Health checks that ask the wallet three read-only questions (details,
+    balance, budget) over the connection's own relay, and report honestly:
+    silence is shown as "No answer", never as "Revoked".
+  - No accounts, servers, analytics, crash reporting or ads. It talks only to
+    the relays in your own connection strings.
+
+  The threat model and three security reviews are in the repository.
+license: MIT
+website: https://nwckeys.com
+tags: [nostr, nwc, bitcoin, lightning, security]
+supported_nips: ["47"]
+images:
+  - ./docs/screenshots/1-list.png
+  - ./docs/screenshots/2-detail.png
+  - ./docs/screenshots/3-noanswer.png
+  - ./docs/screenshots/4-add.png
+  - ./docs/screenshots/5-lock.png
+release_notes: ./CHANGELOG.md

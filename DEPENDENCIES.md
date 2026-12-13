@@ -99,6 +99,7 @@ the versions tested together are kept.
 | secp256k1-kmp, JVM part (`secp256k1-kmp-jni-jvm`) | 0.24.0 | Lets Quartz's signing run in the tests on the build box rather than a phone |
 | The official NIP-44 test vectors (`nip44.vectors.json`, from paulmillr/nip44) | SHA-256 `269ed0f6…ce25040` | The test checks the file's hash against the one published in the NIP-44 spec, then runs every vector through Quartz |
 | AndroidX Test runner, JUnit extension | 1.7.0, 1.3.0 | Running tests on a phone or emulator |
+| zsp, Zapstore's publishing tool (`zsp-2.2.0-linux-amd64` from github.com/zapstore/zsp) | 2.2.0, SHA-256 `b5bb71a9…bac7bb8` | Checks the APK and publishes the Zapstore listing. Installed in `~/.local/bin`, checked against the digest GitHub lists for the release file. Reed runs the publishing himself; it never ships in the app |
 
 The Milestone 3 plan listed OkHttp's MockWebServer as the fake relay in the
 tests. It was not needed: the fake relay is a few dozen lines in the tests
