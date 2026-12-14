@@ -37,3 +37,4 @@ images:
   - ./docs/screenshots/4-add.png
   - ./docs/screenshots/5-lock.png
 release_notes: ./CHANGELOG.md
+metadata_sources: []

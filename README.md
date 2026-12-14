@@ -87,7 +87,7 @@ reviews that hunted for leaks are in [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md).
 NWC Keys needs Android 11 or newer.
 
 **From Zapstore.** Search for NWC Keys in the [Zapstore](https://zapstore.dev)
-app and install it. Zapstore checks the signature for you and offers updates.
+app, or open [its page](https://zapstore.dev/apps/com.nwckeys), and install it. Zapstore checks the signature for you and offers updates.
 
 **From GitHub.** Download the `.apk` file from the
 [latest release](https://github.com/ReedBTC/nwckeys/releases/latest) on your

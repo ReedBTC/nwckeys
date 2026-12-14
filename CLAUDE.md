@@ -8,12 +8,14 @@ settled on **NWC Keys** the same day (decision 17 in `PLAN.md`; domain
 nwckeys.com). The repo is ReedBTC/nwckeys, but the folder on this box is still
 `~/nwcring`. The release key is in `~/.config/nwckeys/` (decision 18).
 
-**Status: Milestones 2 and 3 were tried on Reed's Pixel 6a on 2026-12-12 and
-count as done** (PIN felt fast; fingerprint, lock on Home, "used in", the
-wrong-PIN waits and a real check all worked; the 60-second clipboard clear was
-not tried on the phone). Milestone 4 (rotation helper) is skipped for the
-first release (decision 15); Milestone 5, hardening and the first public
-release, is next and starts with a plan.
+**Status: 1.0.0 released on 2026-12-14**, on GitHub
+(github.com/ReedBTC/nwckeys/releases/tag/v1.0.0) and Zapstore
+(zapstore.dev/apps/com.nwckeys, listed under Reed's npub with the C1 proof that
+the signing key is his). Reed published both himself; Zapstore now picks up
+each new GitHub release automatically. A new release therefore means: bump
+`versionCode`/`versionName`, add a CHANGELOG section, build, and give Reed a
+draft GitHub release to publish. Milestone 4 (rotation helper) was skipped
+(decision 15) and is the obvious candidate for a later version.
 Decisions are in the table at the top of `PLAN.md`. The package name is
 `com.nwckeys`.
 
