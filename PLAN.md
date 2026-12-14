@@ -653,7 +653,8 @@ and plain release notes. **Needs Reed's go at the time.**
 ### 7. The domain
 
 nwckeys.com (bought 2026-12-12) gets one Cloudflare redirect to the GitHub page,
-switched to the Zapstore listing once it exists. No website.
+switched to the Zapstore listing once it exists. No website. Done: it points to
+zapstore.dev/apps/com.nwckeys since 2026-12-14.
 
 ### What stays out
 
@@ -670,6 +671,25 @@ carries the Nostr zap request. Reading the history needs `list_transactions`
 (extension NWC-05), which is read-only but is not on the hard-line list today,
 and the history is more sensitive than a balance. At best this would suggest
 "used in" entries for Reed to confirm, never fill them in on its own.
+
+### Later ideas raised after release (2026-12-14)
+
+Reed, after moving his own connections in: "This is a nice app to have." None
+of these is planned yet; each gets a plan before any code.
+
+- **Reorder the list.** Move the connections used most to the top. Small: a
+  stored order per connection and a drag handle or move up/down. No security
+  questions.
+- **Export.** Save everything to a file kept elsewhere, encrypted or plain.
+  This touches two hard lines (backups are off; secrets leave the app only by
+  a fresh-auth copy), so it needs Reed's decision on the shape. Likely: an
+  encrypted file under a passphrase he chooses (not the PIN), behind a fresh
+  PIN or fingerprint check, plus a matching import; a plain export, if at all,
+  of the labels and notes only, or with a loud warning, since a plain file of
+  connection strings is every budget in one place.
+- **A computer version, perhaps as a Start9 (StartOS) service.** A different
+  platform and threat model (a home server, reached from a browser); a project
+  of its own, not an update to this app.
 
 ## Where this plan departs from the brief
 
