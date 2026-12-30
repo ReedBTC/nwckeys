@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.0] - 2026-12-30
+
+### Added
+
+- Scan a wallet's QR code to add a connection. The camera permission is asked
+  for the first time Scan is tapped; pasting still works without it.
+- Show any connection as a QR code, for another app to scan, behind the same
+  check as Reveal. It hides after 30 seconds or when the app leaves the screen.
+- A grace period after each PIN or fingerprint: no new check for a reveal,
+  copy or QR code, and no lock on switching apps and coming back. 5 minutes by
+  default; Off, 1, 5 or 15 minutes in Settings. Off keeps the 1.0 behaviour.
+
+### Changed
+
+- After the grace period, the 60-second idle lock counts from the end of the
+  period, so the app does not lock mid-task.
+
 ## [1.0.0] - 2026-12-13
 
 The first public release.

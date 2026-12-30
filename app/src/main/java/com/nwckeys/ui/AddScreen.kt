@@ -1,7 +1,13 @@
 package com.nwckeys.ui
 
+import android.Manifest
+import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +45,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.nwckeys.lock.LockController
 import com.nwckeys.nwc.ConnectionStringParser
 import com.nwckeys.nwc.ParseProblem
 import com.nwckeys.nwc.ParseResult
@@ -68,6 +76,8 @@ private class AddFlow(
     var clearAfterSaving by mutableStateOf(true)
     var busy by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    var scanning by mutableStateOf(false)
+    var cameraNote by mutableStateOf<String?>(null)
 
     fun read(text: String?) {
         error = null
@@ -111,7 +121,7 @@ private class AddFlow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddScreen(vault: Vault, onDone: () -> Unit) {
+fun AddScreen(vault: Vault, lock: LockController, onDone: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val flow = remember {
@@ -121,6 +131,37 @@ fun AddScreen(vault: Vault, onDone: () -> Unit) {
             clearClipboard = { clipboard(context)?.clearPrimaryClip() },
             onDone = onDone,
         )
+    }
+    // Leaving the app turns the camera off; it never runs while the app is out of sight.
+    DisposableEffect(Unit) {
+        val remove = lock.onLeave { flow.scanning = false }
+        onDispose(remove)
+    }
+    // Android's permission question is a window over the app, not leaving it (MainActivity).
+    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        lock.systemDialogUp = false
+        if (granted) {
+            flow.cameraNote = null
+            flow.scanning = true
+        } else {
+            val activity = context as? Activity
+            val canAskAgain = activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == true
+            flow.cameraNote = if (canAskAgain) {
+                "NWC Keys needs the camera to read a QR code. Pasting works without it."
+            } else {
+                "The camera is turned off for NWC Keys. To scan, allow it in the phone's Settings, under Apps, " +
+                    "NWC Keys, Permissions. Pasting works without it."
+            }
+        }
+    }
+    fun startScan() {
+        flow.cameraNote = null
+        if (context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            flow.scanning = true
+        } else {
+            lock.systemDialogUp = true
+            askCamera.launch(Manifest.permission.CAMERA)
+        }
     }
 
     Scaffold(
@@ -143,8 +184,9 @@ fun AddScreen(vault: Vault, onDone: () -> Unit) {
             if (flow.parsed == null) {
                 Text(
                     "In your wallet, create or open a connection and copy its connection string. " +
-                        "Then paste it below, or let NWC Keys read it from the clipboard. It is shown " +
-                        "as dots and kept away from the keyboard's suggestions and history.",
+                        "Then paste it below, let NWC Keys read it from the clipboard, or scan the " +
+                        "wallet's QR code. It is shown as dots and kept away from the keyboard's " +
+                        "suggestions and history.",
                 )
                 // A password-style field: the keyboard is told not to learn from it, suggest for
                 // it, or show it. Nobody types one of these by hand; this is a second way to paste.
@@ -170,6 +212,24 @@ fun AddScreen(vault: Vault, onDone: () -> Unit) {
                 Button(onClick = { flow.read(readClipboard(context)) }, enabled = !flow.busy) {
                     Text("Read it from the clipboard")
                 }
+                if (flow.scanning) {
+                    Text("Point the camera at the wallet's connection QR code.")
+                    QrScanner(
+                        onFound = { text ->
+                            flow.scanning = false
+                            flow.read(text)
+                        },
+                        onFailed = {
+                            flow.scanning = false
+                            flow.cameraNote = "The camera couldn't be started. Pasting still works."
+                        },
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    )
+                    OutlinedButton(onClick = { flow.scanning = false }) { Text("Stop scanning") }
+                } else {
+                    OutlinedButton(onClick = ::startScan, enabled = !flow.busy) { Text("Scan a QR code") }
+                }
+                flow.cameraNote?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
                 OutlinedButton(
                     onClick = {

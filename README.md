@@ -38,18 +38,23 @@ list of places to paste a replacement.
 ## Features
 
 - **Its own lock.** A PIN of its own (6 to 16 digits), with fingerprint as an
-  optional shortcut; the phone's PIN or pattern is never accepted. The app
-  locks the moment it leaves the screen and after 60 seconds without a touch.
+  optional shortcut; the phone's PIN or pattern is never accepted. After a PIN
+  or fingerprint, the app doesn't ask again for 5 minutes, even if you switch
+  apps and come back; Settings offers Off, 1, 5 or 15 minutes. Once that time
+  is up it locks the moment it leaves the screen and after 60 seconds without a
+  touch.
 - **Encrypted storage.** Each connection string is encrypted under a vault key,
   and the vault key is itself locked by your PIN and by the phone's secure
   hardware.
-- **Adding a connection.** Paste into a password-style field or read it from
-  the clipboard. The string is checked before it is saved, and a malformed one
+- **Adding a connection.** Paste into a password-style field, read it from
+  the clipboard, or scan the wallet's QR code. The camera is asked for only the
+  first time you scan, and frames are read in memory and never saved. The string is checked before it is saved, and a malformed one
   is rejected with a plain message.
 - **Organising.** A name, the wallet it came from, notes, and a "used in" list
   of the apps it was pasted into.
-- **Reveal and copy.** Only after a fresh fingerprint or PIN. A revealed string
-  hides again after 30 seconds; a copied one is flagged sensitive and the
+- **Reveal, copy and QR code.** Only after a fingerprint or PIN (or inside the
+  grace period above). A revealed string or QR code hides again after 30
+  seconds or when you leave the app; a copied one is flagged sensitive and the
   clipboard is cleared after 60.
 - **Health checks.** Per connection or all at once, and only when you tap. The
   app asks the wallet three read-only questions over the connection's own

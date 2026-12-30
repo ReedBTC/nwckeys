@@ -15,6 +15,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -34,6 +37,7 @@ import com.nwckeys.lock.AuthOutcome
 import com.nwckeys.lock.BiometricAvailability
 import com.nwckeys.vault.BiometricResult
 import com.nwckeys.vault.KeyRing
+import com.nwckeys.vault.KeyRingFile
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,6 +50,7 @@ fun SettingsScreen(
 ) {
     val biometricEnabled by keyRing.biometricEnabled.collectAsState()
     val needsRepair by keyRing.biometricNeedsRepair.collectAsState()
+    val graceMinutes by keyRing.graceMinutes.collectAsState()
     val availability = remember { auth.biometrics() }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -139,6 +144,31 @@ fun SettingsScreen(
 
             HorizontalDivider()
 
+            Text("Ask again after", style = MaterialTheme.typography.titleMedium)
+            Text(
+                graceLine(graceMinutes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val choices = KeyRingFile.GRACE_CHOICES
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                choices.forEachIndexed { index, minutes ->
+                    SegmentedButton(
+                        selected = graceMinutes == minutes,
+                        onClick = {
+                            scope.launch {
+                                if (!keyRing.setGraceMinutes(minutes)) message = "Couldn't save that setting."
+                            }
+                        },
+                        enabled = !busy,
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = choices.size),
+                        label = { Text(if (minutes == 0) "Off" else "$minutes min") },
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
             Text("Where the key lives", style = MaterialTheme.typography.titleMedium)
             Text(
                 keyStorageLine(keyRing.deviceKeyStorage()).ifEmpty { "The vault key has not been created yet." } +
@@ -182,3 +212,12 @@ fun SettingsScreen(
         )
     }
 }
+
+private fun graceLine(minutes: Int): String =
+    if (minutes == 0) {
+        "Off: every reveal, copy and QR code asks for your PIN or fingerprint, and leaving the app locks it at once."
+    } else {
+        "After you unlock or confirm, NWC Keys doesn't ask again for $minutes ${if (minutes == 1) "minute" else "minutes"}, " +
+            "even if you switch to another app and come back. Anyone holding your unlocked phone in that time can " +
+            "open your connections."
+    }

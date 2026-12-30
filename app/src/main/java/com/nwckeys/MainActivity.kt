@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         }
         // If a prompt ends while the app is no longer in front, the app is locked.
-        authenticator = Authenticator(this) { if (!inFront) lockNow("prompt ended away from the screen") }
+        authenticator = Authenticator(this) { if (!inFront) leave("prompt ended away from the screen") }
         enableEdgeToEdge()
         setContent {
             NwcKeysTheme {
@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         inFront = true
+        graph.appReturned()
         visits++
         graph.clipboard.clearIfOverdue()
     }
@@ -72,15 +73,19 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         inFront = false
-        // Leaving the screen locks the app at once. The one exception is the phone's own
-        // fingerprint prompt sitting on top of the app, which is not leaving.
-        if (!isChangingConfigurations && !authenticator.inProgress) lockNow("paused")
+        // Leaving the screen drops whatever was showing, and locks the app unless the grace
+        // period is running (decision 19). Not leaving: the phone's own fingerprint prompt, or
+        // the camera permission question the app asked for, sitting on top of the app.
+        if (!isChangingConfigurations && !authenticator.inProgress && !graph.lock.systemDialogUp) leave("paused")
     }
 
     override fun onStop() {
         super.onStop()
         // Rotating the phone is not leaving; anything else that gets this far is.
-        if (!isChangingConfigurations) lockNow("stopped")
+        if (!isChangingConfigurations) {
+            graph.lock.systemDialogUp = false
+            leave("stopped")
+        }
     }
 
     override fun onUserInteraction() {
@@ -88,8 +93,12 @@ class MainActivity : ComponentActivity() {
         graph.lock.touched()
     }
 
-    private fun lockNow(reason: String) {
-        if (!graph.lock.locked.value) SafeLog.event("locked", "reason" to reason)
-        graph.lock.lock()
+    private fun leave(reason: String) {
+        val wasLocked = graph.lock.locked.value
+        graph.appLeft()
+        if (!wasLocked) {
+            if (graph.lock.locked.value) SafeLog.event("locked", "reason" to reason)
+            else SafeLog.event("left_in_grace", "reason" to reason)
+        }
     }
 }

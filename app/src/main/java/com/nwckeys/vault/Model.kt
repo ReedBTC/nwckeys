@@ -61,8 +61,12 @@ data class KeyRingFile(
     val failures: Int = 0,
     /** Wall-clock time before which no PIN is accepted, or 0. */
     val lockedUntilWallMs: Long = 0,
+    /** The grace period after a PIN or fingerprint (decision 19): 0 (off), 1, 5 or 15. Files from 1.0 read as 5. */
+    val graceMinutes: Int = DEFAULT_GRACE_MINUTES,
 ) {
     companion object {
         const val CURRENT_VERSION = 1
+        const val DEFAULT_GRACE_MINUTES = 5
+        val GRACE_CHOICES = listOf(0, 1, 5, 15)
     }
 }

@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,9 +57,10 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * One connection: everything about it, the "used in" list, and the two guarded actions,
- * reveal and copy. The revealed string lives only in this screen's memory and is dropped
- * after [REVEAL_SECONDS], when the screen closes, or when the app locks.
+ * One connection: everything about it, the "used in" list, and the three guarded actions,
+ * reveal, copy and show as a QR code. The revealed string and the QR code live only in this
+ * screen's memory and are dropped after [REVEAL_SECONDS], when the screen closes, when the
+ * app leaves the screen ([onLeave]), or when it locks.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -68,6 +70,7 @@ fun DetailScreen(
     reAuth: ReAuth,
     clipboard: SecretClipboard,
     checking: Boolean,
+    onLeave: (() -> Unit) -> (() -> Unit),
     onCheck: () -> Unit,
     onBack: () -> Unit,
     onDeleted: () -> Unit,
@@ -83,6 +86,26 @@ fun DetailScreen(
     var confirmingDelete by remember { mutableStateOf(false) }
     var revealed by remember { mutableStateOf<SecretText?>(null) }
     var secondsLeft by remember { mutableIntStateOf(0) }
+    var qr by remember { mutableStateOf<QrMatrix?>(null) }
+    var qrSecondsLeft by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(Unit) {
+        val remove = onLeave {
+            revealed = null
+            qr = null
+        }
+        onDispose(remove)
+    }
+
+    LaunchedEffect(qr) {
+        if (qr == null) return@LaunchedEffect
+        qrSecondsLeft = REVEAL_SECONDS
+        while (qrSecondsLeft > 0) {
+            delay(1_000)
+            qrSecondsLeft--
+        }
+        qr = null
+    }
 
     LaunchedEffect(revealed) {
         if (revealed == null) return@LaunchedEffect
@@ -184,7 +207,7 @@ fun DetailScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (shown == null) {
                             OutlinedButton(onClick = { withSecret("Confirm it's you to reveal this connection") { revealed = it } }) {
                                 Text("Reveal")
@@ -207,6 +230,14 @@ fun DetailScreen(
                                 }
                             },
                         ) { Text("Copy") }
+                        OutlinedButton(
+                            onClick = {
+                                withSecret("Confirm it's you to show this connection as a QR code") { text ->
+                                    val matrix = QrCodes.encode(text.reveal())
+                                    if (matrix == null) error = "This connection is too long for a QR code." else qr = matrix
+                                }
+                            },
+                        ) { Text("Show QR") }
                     }
                 }
             }
@@ -294,6 +325,8 @@ fun DetailScreen(
             Spacer(Modifier.height(24.dp))
         }
     }
+
+    qr?.let { matrix -> QrDialog(matrix = matrix, secondsLeft = qrSecondsLeft, onClose = { qr = null }) }
 
     if (confirmingDelete) {
         AlertDialog(

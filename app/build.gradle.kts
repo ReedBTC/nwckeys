@@ -24,8 +24,8 @@ android {
         applicationId = "com.nwckeys"
         minSdk = 30
         targetSdk = 36
-        versionCode = 100
-        versionName = "1.0.0"
+        versionCode = 110
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -87,6 +87,10 @@ dependencies {
     // Milestone 3: Nostr messages (Quartz) and the websocket that carries them (OkHttp).
     implementation(libs.quartz)
     implementation(libs.okhttp)
+    // 1.1: QR codes. ZXing draws and reads them; CameraX runs the camera for scanning.
+    implementation(libs.zxing.core)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

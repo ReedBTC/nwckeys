@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.nwckeys.lock.AuthGateway
 import com.nwckeys.lock.AuthOutcome
 import com.nwckeys.lock.BiometricAvailability
+import com.nwckeys.lock.LockController
 import com.nwckeys.vault.BiometricResult
 import com.nwckeys.vault.KeyRing
 import com.nwckeys.vault.PinResult
@@ -27,13 +28,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * The fresh "is it really you?" check before a secret is revealed or copied. Fingerprint
- * first when that is switched on, the PIN otherwise or as the fallback. Either way the
- * check is real: it re-opens a locked copy of the vault key, not just a yes/no flag.
+ * The fresh "is it really you?" check before a secret is revealed, copied or shown as a QR
+ * code. Fingerprint first when that is switched on, the PIN otherwise or as the fallback.
+ * Either way the check is real: it re-opens a locked copy of the vault key, not just a
+ * yes/no flag. Inside the grace period after the last check (decision 19) it is skipped,
+ * and each check that passes starts the grace period again.
  */
 class ReAuth(
     private val keyRing: KeyRing,
     private val auth: AuthGateway,
+    private val lock: LockController,
     private val scope: CoroutineScope,
 ) {
     class PinRequest(val reason: String, val onPassed: () -> Unit) {
@@ -46,6 +50,18 @@ class ReAuth(
         private set
 
     fun require(reason: String, onPassed: () -> Unit) {
+        if (lock.withinGrace()) {
+            onPassed()
+            return
+        }
+        val passed = {
+            lock.confirmed()
+            onPassed()
+        }
+        ask(reason, passed)
+    }
+
+    private fun ask(reason: String, onPassed: () -> Unit) {
         if (keyRing.biometricEnabled.value && !keyRing.biometricNeedsRepair.value &&
             auth.biometrics() == BiometricAvailability.READY
         ) {

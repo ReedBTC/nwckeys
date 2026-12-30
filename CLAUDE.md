@@ -8,6 +8,8 @@ settled on **NWC Keys** the same day (decision 17 in `PLAN.md`; domain
 nwckeys.com). The repo is ReedBTC/nwckeys, but the folder on this box is still
 `~/nwcring`. The release key is in `~/.config/nwckeys/` (decision 18).
 
+**1.1.0 (QR codes both ways, grace period; decisions 19 and 20) built
+2026-12-30, awaiting Reed's test on the Pixel and his say-so to release.**
 **Status: 1.0.0 released on 2026-12-14**, on GitHub
 (github.com/ReedBTC/nwckeys/releases/tag/v1.0.0) and Zapstore
 (zapstore.dev/apps/com.nwckeys, listed under Reed's npub with the C1 proof that
@@ -64,9 +66,14 @@ around it.
   (hardware-backed where available). Non-secret metadata may live in normal app
   storage.
 - **Unlock** by the app's own PIN (decision 9, 2026-10-08) or a fingerprint
-  shortcut; the phone's PIN or pattern is never accepted. Again before revealing
-  or copying a secret, and that check re-opens a locked copy of the vault key.
-  Auto-lock after a short timeout and on backgrounding; locking wipes the key.
+  shortcut; the phone's PIN or pattern is never accepted. Again before revealing,
+  copying or showing a secret as a QR code, and that check re-opens a locked
+  copy of the vault key. **Grace period** (decision 19, 2026-12-30): for the
+  minutes set in Settings (Off, 1, 5 default, 15) after a check passes, that
+  check is skipped and leaving the app does not lock it; only `ReAuth` and
+  `LockController` decide this. Whatever is shown is dropped the moment the app
+  leaves the screen, in every case. When the period ends, or with it Off: lock
+  on backgrounding and after 60 s idle. Locking wipes the key.
 - **Secrets are hidden by default**, shown only after an explicit tap plus
   re-authentication. `FLAG_SECURE` on every screen that can show one.
 - **Clipboard**: copied secrets are flagged sensitive (Android 13+) and cleared
@@ -90,7 +97,11 @@ added, last health result; list and detail screens; wallet queries; health check
 per connection and "check all"; copy-out with the protections above; the
 rotation helper; delete.
 
-Not in the MVP unless Reed asks: QR scanning, wallet auto-identification, deep
+QR codes both ways were added in 1.1 (decision 20): the camera permission is
+the app's only runtime permission, the camera lives in `QrScanner.kt` only and
+never takes a photo or video, ZXing in `QrCodes.kt` only.
+
+Not in the MVP unless Reed asks: wallet auto-identification, deep
 links to wallet pages, backup/export.
 
 Milestones: **M0** the three planning docs → **M1** skeleton, app lock,
@@ -120,7 +131,10 @@ fails the build if: anything but `SafeLog.kt` writes a log line; a payment or
 invoice method name appears anywhere, comments included; the manifest gains a
 permission, an exported component or a link handler; backups are switched on;
 crypto appears outside the three cipher files; a PIN screen uses a text field;
-the paste field stops being a password field; anything but `SecretClipboard.kt`
+the paste field stops being a password field; the manifest asks for any
+permission beyond the fingerprint prompt, the internet and the camera; the
+camera or ZXing appears outside their one file, or anything could take a photo
+or video; a screen stops dropping what it shows on leaving; anything but `SecretClipboard.kt`
 writes the clipboard; the revealed secret becomes selectable; the phone's
 device credential is ever allowed as an authenticator.
 **When Milestone 3 adds networking, replace its no-network rule with the

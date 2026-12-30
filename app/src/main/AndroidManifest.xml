@@ -9,6 +9,12 @@
          connection strings, and nothing else. Granted at install. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Reading a connection's QR code on the Add screen (1.1, decision 20). Asked for the
+         first time Scan is tapped, never at install; pasting works without it. Phones
+         without a camera can still install the app. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
     <!-- App data never leaves the phone: no cloud backup, no device-to-device transfer. -->
     <application
         android:name=".NwcKeysApp"

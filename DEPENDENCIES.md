@@ -1,7 +1,10 @@
 # NWC Keys — Dependencies
 
 This file is the record: every library in the app, its exact pinned version,
-and why it is there. Nothing is added without a line here. Updated at
+and why it is there. Nothing is added without a line here. Updated for 1.1,
+2026-12-30: **two libraries were added, ZXing and CameraX**, for QR codes
+(decision 20 in `PLAN.md`); "What ZXing and CameraX bring" below says what came
+with them. Before that, updated at
 Milestone 3, 2026-12-12: **two libraries were added, Quartz and OkHttp**, for
 the health checks; the table below and "What Quartz and OkHttp bring" say what
 came with them. At Milestone 2 (2026-10-11) no library was added. The PIN stretching
@@ -13,7 +16,7 @@ Compose Material 3 by itself.
 
 ## Libraries that ship inside the app
 
-**As of Milestone 3 the app declares seven libraries.** These are the versions in
+**As of 1.1 the app declares nine libraries.** These are the versions in
 the build.
 
 | Library | Version | Who maintains it | Why it is needed |
@@ -24,6 +27,8 @@ the build.
 | Jetpack Compose: UI and Material 3 | BOM 2026.09.00 | Google | The screens |
 | Activity Compose | 1.13.0 | Google | Connects the screens to the app window |
 | Quartz (`quartz-android`) | 2.15.1 | Vitor Pamplona and the Amethyst contributors | All Nostr and wallet-connect work: keys, Schnorr signatures, NIP-44 and NIP-04 encryption, Nostr messages, NWC requests and replies. Decision 12 in `PLAN.md` |
+| ZXing core (`com.google.zxing:core`) | 3.6.0 | The ZXing project (open source, started at Google) | Drawing a connection as a QR code and reading one from a camera frame. Plain Java, no network, no Android parts. Used only in `QrCodes.kt` |
+| CameraX (`camera-camera2`, `camera-lifecycle`) | 1.7.0 | Google | Running the camera for scanning: the picture on screen and one frame at a time for ZXing. Used only in `QrScanner.kt`; nothing can take a photo or record (enforced by `SourceRulesTest`) |
 | OkHttp | 5.5.1 | Block (Square) | The websocket to a relay. Quartz already depends on it; it is declared directly because `RelayDoor.kt`, the app's one door to the network, uses it, so its version is pinned here rather than left to Quartz |
 
 No library is used for encryption at rest or for the unlock prompt. Both are
@@ -67,10 +72,25 @@ Milestone 1), which lets no other app in. The only other addition compared with 
 start-up hook from OkHttp that runs inside the app and is not reachable by
 other apps.
 
+**What ZXing and CameraX bring.** The total went from 120 pieces to 140. ZXing
+brings nothing else. CameraX's 19 are all from Google or JetBrains: CameraX's
+own parts (`camera-core`, `camera-camera2-pipe`, `camera-common`,
+`featurecombinationquery`), AndroidX helpers (`concurrent-futures-ktx`,
+`core-backported-fixes`, `exifinterface`, `lifecycle-livedata` and its core,
+`tracing`), Google's Dagger (wiring inside CameraX), JetBrains' atomicfu, and
+annotation-only pieces (`auto-value-annotations`, `javax.inject`,
+`jakarta.inject-api`). CameraX's ready-made viewfinder (`camera-view`) was
+tried and dropped: it adds 23 more, including CameraX's video recording, a
+media muxer, AppCompat and Guava, none of which a scan-only app should carry.
+The screen shows the camera through a plain Android SurfaceView instead. The
+release APK went from 12.95 MB to 14.7 MB. In the merged manifest, CameraX adds
+one service of its own (`MetadataHolderService`, not exported, so no other app
+can reach it), and the app now asks for a third permission, the camera.
+
 ## Checksums for every dependency
 
 Since Milestone 5 (2026-12-12), `gradle/verification-metadata.xml` records the
-SHA-256 of all 411 libraries and build tools the build uses. Gradle refuses to
+SHA-256 of all 444 libraries and build tools the build uses (411 at 1.0; regenerated on purpose for 1.1). Gradle refuses to
 build if a download does not match; tested by corrupting Quartz's entry, which
 stopped the build with "This can indicate that a dependency has been
 compromised". Changing any version therefore needs the file regenerated, on

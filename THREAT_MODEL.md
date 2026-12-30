@@ -73,14 +73,21 @@ wallets, no secrets); see the open decisions in `PLAN.md`.
 
 ### The phone is taken while unlocked and the app is open
 
-The app locks itself after 60 seconds without a touch and the moment it leaves
-the screen, and locking wipes the vault key from memory. Seeing or copying a
-secret asks for your fingerprint or NWC Keys PIN again, every time, even when
-the app is already open, and the check is real: it re-opens a locked copy of the
-vault key rather than just flipping a flag.
+Seeing, copying or showing a secret as a QR code asks for your fingerprint or
+NWC Keys PIN, and the check is real: it re-opens a locked copy of the vault key
+rather than just flipping a flag. Since 1.1 there is a grace period after each
+check (5 minutes by default; Off, 1 or 15 in Settings). Inside it, a reveal or
+copy needs no new check, and leaving the app and coming back does not lock it.
+Whatever was on screen is dropped the moment the app leaves the screen. When
+the period ends the app locks, and locking wipes the vault key from memory.
+After it, or with the setting Off, the app locks the moment it leaves the
+screen and after 60 seconds without a touch, as in 1.0.
 
 *Left over:* the names, purposes and "used in" lists are visible while the app
-is open. The secrets are not.
+is open. **Inside the grace period, so are the secrets**: someone who picks up
+the unlocked phone in those minutes can open the app and reveal, copy or show
+any connection without your PIN. Off removes this at the cost of a check every
+time. A QR code on screen can be read by anyone who can see or photograph it.
 
 ### A malicious or nosy relay
 

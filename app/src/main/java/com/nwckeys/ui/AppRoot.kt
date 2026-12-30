@@ -107,7 +107,7 @@ fun AppRoot(graph: AppGraph, auth: AuthGateway, visits: Int) {
 private fun UnlockedApp(graph: AppGraph, auth: AuthGateway, onStartOver: suspend () -> Unit) {
     var screen by remember { mutableStateOf<Screen>(Screen.List) }
     val scope = rememberCoroutineScope()
-    val reAuth = remember { ReAuth(graph.keyRing, auth, scope) }
+    val reAuth = remember { ReAuth(graph.keyRing, auth, graph.lock, scope) }
     val connections by graph.vault.connections.collectAsState()
     val vaultState by graph.vault.state.collectAsState()
     val checking by graph.checks.running.collectAsState()
@@ -127,7 +127,7 @@ private fun UnlockedApp(graph: AppGraph, auth: AuthGateway, onStartOver: suspend
 
         Screen.Add -> {
             BackHandler { screen = Screen.List }
-            AddScreen(vault = graph.vault, onDone = { screen = Screen.List })
+            AddScreen(vault = graph.vault, lock = graph.lock, onDone = { screen = Screen.List })
         }
 
         Screen.Settings -> {
@@ -152,6 +152,7 @@ private fun UnlockedApp(graph: AppGraph, auth: AuthGateway, onStartOver: suspend
                     reAuth = reAuth,
                     clipboard = graph.clipboard,
                     checking = connection.id in checking,
+                    onLeave = graph.lock::onLeave,
                     onCheck = { graph.checks.check(connection.id) },
                     onBack = { screen = Screen.List },
                     onDeleted = { screen = Screen.List },

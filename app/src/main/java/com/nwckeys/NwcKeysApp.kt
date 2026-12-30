@@ -51,7 +51,31 @@ class AppGraph(app: Application) {
     )
 
     // Locking forgets the vault key and stops every health check in progress.
-    val lock = LockController(nowMs = { SystemClock.elapsedRealtime() }, onLocked = { keyRing.lock(); checks.cancelAll() })
+    val lock = LockController(
+        nowMs = { SystemClock.elapsedRealtime() },
+        graceMs = { keyRing.graceMinutes.value * 60_000L },
+        onLocked = { keyRing.lock(); checks.cancelAll() },
+    )
+
+    private val main = Handler(Looper.getMainLooper())
+    private val expire = Runnable { lock.expireIfOverdue() }
+
+    /**
+     * The app left the screen. Inside the grace period the vault key is kept until the
+     * period ends, and a timer locks the app then even if it never comes back. A timer
+     * held up while Android has the app frozen is late, never early, and the return to
+     * the screen checks again.
+     */
+    fun appLeft() {
+        main.removeCallbacks(expire)
+        val left = lock.left()
+        if (left > 0) main.postDelayed(expire, left + 50)
+    }
+
+    fun appReturned() {
+        main.removeCallbacks(expire)
+        lock.returned()
+    }
 
     val vault = Vault(
         store = ConnectionStore(File(dataDir, "vault.json")),

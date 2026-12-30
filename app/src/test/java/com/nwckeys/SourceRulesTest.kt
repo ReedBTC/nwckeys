@@ -52,9 +52,46 @@ class SourceRulesTest {
         assertTrue(manifest.contains("""android:usesCleartextTraffic="false""""))
     }
 
-    @Test fun theOnlyPermissionsAreTheFingerprintPromptAndTheInternet() {
+    @Test fun theOnlyPermissionsAreTheFingerprintPromptTheInternetAndTheCamera() {
         val permissions = Regex("""<uses-permission[^>]*android:name="([^"]+)"""").findAll(manifest).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("android.permission.USE_BIOMETRIC", "android.permission.INTERNET"), permissions)
+        assertEquals(
+            listOf("android.permission.USE_BIOMETRIC", "android.permission.INTERNET", "android.permission.CAMERA"),
+            permissions,
+        )
+        // A phone without a camera can still install the app.
+        assertTrue(manifest.contains("""<uses-feature android:name="android.hardware.camera.any" android:required="false" />"""))
+    }
+
+    @Test fun theCameraOnlyReadsQrCodes() {
+        // One file runs the camera, and it can only look at frames: nothing in the app can take
+        // a photo, record video or save a frame. One file uses the QR library.
+        assertEquals(emptyList<String>(), offenders(Regex("""androidx\.camera"""), except = setOf("QrScanner.kt")))
+        assertEquals(emptyList<String>(), offenders(Regex("""ImageCapture|VideoCapture|Recorder|takePicture|MediaStore|android\.hardware\.Camera\b|camera2\.CameraDevice""")))
+        assertEquals(emptyList<String>(), offenders(Regex("""com\.google\.zxing"""), except = setOf("QrCodes.kt")))
+        // A scanned code goes through the same parser as a pasted one.
+        val add = sources.single { it.name == "AddScreen.kt" }.readText()
+        assertTrue(add.contains("""flow.scanning = false
+                            flow.read(text)"""))
+    }
+
+    @Test fun leavingTheAppDropsWhatIsShownAndTheGracePeriodIsTheOnlySkip() {
+        // Whatever the grace period, a revealed secret, a QR code and the camera go the moment
+        // the app leaves the screen.
+        val detail = sources.single { it.name == "DetailScreen.kt" }.readText()
+        assertTrue(detail.contains("""val remove = onLeave {
+            revealed = null
+            qr = null
+        }"""))
+        val add = sources.single { it.name == "AddScreen.kt" }.readText()
+        assertTrue(add.contains("lock.onLeave { flow.scanning = false }"))
+        // The only way past the fresh check is the grace period, and only ReAuth decides it.
+        val reAuth = sources.single { it.name == "ReAuth.kt" }.readText()
+        assertTrue(reAuth.contains("if (lock.withinGrace())"))
+        assertEquals(emptyList<String>(), offenders(Regex("""withinGrace\(\)"""), except = setOf("ReAuth.kt", "LockController.kt")))
+        // The activity hands leaving to the lock controller rather than deciding itself.
+        val activity = sources.single { it.name == "MainActivity.kt" }.readText()
+        assertTrue(activity.contains("graph.appLeft()"))
+        assertTrue(activity.contains("graph.appReturned()"))
     }
 
     @Test fun theWalletIsOnlyEverAskedTheThreeReadOnlyQuestions() {

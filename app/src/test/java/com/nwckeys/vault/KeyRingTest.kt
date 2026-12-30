@@ -239,4 +239,33 @@ class KeyRingTest {
         assertEquals(KeyStorage.NOT_CREATED, ring.cipher.keyStorage())
         assertNull(null)
     }
+
+    @Test fun theGracePeriodIsFiveMinutesUnlessChangedAndSurvivesARestart() = scope.runTest {
+        val ring = keyRing().setUpAndLoad()
+        assertEquals(5, ring.graceMinutes.value)
+        assertTrue(ring.setGraceMinutes(15))
+        assertFalse(ring.setGraceMinutes(7))
+        assertEquals(15, ring.graceMinutes.value)
+        // A wrong PIN rewrites the file; the setting must ride along.
+        ring.lock()
+        ring.unlockWithPin(pin("000000"))
+        val again = keyRing()
+        again.load()
+        assertEquals(15, again.graceMinutes.value)
+        assertTrue(again.setGraceMinutes(0))
+        val third = keyRing()
+        third.load()
+        assertEquals(0, third.graceMinutes.value)
+    }
+
+    @Test fun aKeyRingFromVersionOneReadsAsFiveMinutes() = scope.runTest {
+        keyRing().setUpAndLoad()
+        val text = file.readText()
+        file.writeText(text.replace(Regex(""",?\s*"graceMinutes"\s*:\s*\d+"""), ""))
+        assertFalse(file.readText().contains("graceMinutes"))
+        val ring = keyRing()
+        ring.load()
+        assertEquals(KeyRingState.LOCKED, ring.state.value)
+        assertEquals(5, ring.graceMinutes.value)
+    }
 }

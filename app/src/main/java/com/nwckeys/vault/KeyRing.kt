@@ -97,6 +97,7 @@ class KeyRing(
     private val _biometricEnabled = MutableStateFlow(false)
     private val _biometricNeedsRepair = MutableStateFlow(false)
     private val _waitUntilElapsedMs = MutableStateFlow(0L)
+    private val _graceMinutes = MutableStateFlow(KeyRingFile.DEFAULT_GRACE_MINUTES)
 
     val state: StateFlow<KeyRingState> = _state
     val biometricEnabled: StateFlow<Boolean> = _biometricEnabled
@@ -106,6 +107,9 @@ class KeyRing(
 
     /** Time-since-boot before which no PIN is accepted, or 0. */
     val waitUntilElapsedMs: StateFlow<Long> = _waitUntilElapsedMs
+
+    /** The grace period after a PIN or fingerprint, in minutes; 0 is off (decision 19). */
+    val graceMinutes: StateFlow<Int> = _graceMinutes
 
     /** What the vault encrypts with. Works only while unlocked. */
     val cipher: SecretCipher = SessionCipher(key = { key }, random = random)
@@ -122,6 +126,8 @@ class KeyRing(
                     return@withLock
                 }
                 _biometricEnabled.value = loaded.biometricCopy != null
+                _graceMinutes.value = loaded.graceMinutes.takeIf { it in KeyRingFile.GRACE_CHOICES }
+                    ?: KeyRingFile.DEFAULT_GRACE_MINUTES
                 val remaining = loaded.lockedUntilWallMs - wallMs()
                 if (remaining > 0) setWait(remaining)
                 _state.value = if (key == null) KeyRingState.LOCKED else KeyRingState.UNLOCKED
@@ -245,6 +251,23 @@ class KeyRing(
         }
     }
 
+    /** Saves the grace period. Only the four choices are accepted. */
+    suspend fun setGraceMinutes(minutes: Int): Boolean = withContext(io) {
+        mutex.withLock {
+            val current = file ?: return@withLock false
+            if (minutes !in KeyRingFile.GRACE_CHOICES) return@withLock false
+            try {
+                store.save(current.copy(graceMinutes = minutes))
+            } catch (e: IOException) {
+                return@withLock false
+            }
+            file = current.copy(graceMinutes = minutes)
+            _graceMinutes.value = minutes
+            note("grace_set", listOf("minutes" to minutes))
+            true
+        }
+    }
+
     /** Forgets the vault key. Nothing on disk changes. */
     fun lock() {
         key?.fill(0)
@@ -269,6 +292,7 @@ class KeyRing(
             _waitUntilElapsedMs.value = 0
             _biometricEnabled.value = false
             _biometricNeedsRepair.value = false
+            _graceMinutes.value = KeyRingFile.DEFAULT_GRACE_MINUTES
             _state.value = KeyRingState.NOT_SET_UP
             note("key_ring_wiped", emptyList())
         }
