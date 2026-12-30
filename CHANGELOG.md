@@ -14,8 +14,10 @@
 
 ### Changed
 
-- After the grace period, the 60-second idle lock counts from the end of the
-  period, so the app does not lock mid-task.
+- When the grace period ends, an app left untouched for a minute locks at
+  once; one still in use locks a minute after the last touch, not mid-task.
+- Changing the grace setting ends the current period, so the next reveal,
+  copy or QR code asks again.
 
 ## [1.0.0] - 2026-12-13
 
