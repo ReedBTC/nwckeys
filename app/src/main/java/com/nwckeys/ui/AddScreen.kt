@@ -135,7 +135,10 @@ fun AddScreen(vault: Vault, lock: LockController, onDone: () -> Unit) {
     // Leaving the app turns the camera off; it never runs while the app is out of sight.
     DisposableEffect(Unit) {
         val remove = lock.onLeave { flow.scanning = false }
-        onDispose(remove)
+        onDispose {
+            remove()
+            lock.systemDialogUp = false
+        }
     }
     // Android's permission question is a window over the app, not leaving it (MainActivity).
     val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -217,6 +220,8 @@ fun AddScreen(vault: Vault, lock: LockController, onDone: () -> Unit) {
                     QrScanner(
                         onFound = { text ->
                             flow.scanning = false
+                            // Nothing was copied, so there is no clipboard to clear afterwards.
+                            flow.clearAfterSaving = false
                             flow.read(text)
                         },
                         onFailed = {

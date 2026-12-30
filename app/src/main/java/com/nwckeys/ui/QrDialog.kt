@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 
 /**
@@ -37,13 +38,17 @@ fun QrDialog(matrix: QrMatrix, secondsLeft: Int, onClose: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // The dialog is a window of its own, above the cover MainActivity draws when the
+                // app loses focus. So the code is drawn only while this window has focus: the
+                // recent-apps view, the notification shade or another app on top see a blank square.
+                val focused = LocalWindowInfo.current.isWindowFocused
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .background(Color.White),
                 ) {
-                    QrImage(matrix, Modifier.fillMaxWidth().aspectRatio(1f).padding(0.dp))
+                    if (focused) QrImage(matrix, Modifier.fillMaxWidth().aspectRatio(1f).padding(0.dp))
                 }
                 Text(
                     "Hides in $secondsLeft s",

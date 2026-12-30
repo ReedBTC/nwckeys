@@ -145,17 +145,48 @@ class GracePeriodTest {
         assertTrue(lock.locked.value)
     }
 
-    @Test fun theIdleLockWaitsForTheGraceToEndThenAMinute() {
+    @Test fun anUntouchedAppLocksWhenTheGraceEnds() {
         lock.unlocked()
         now += 5 * 60_000 - 1
         lock.tick()
         assertFalse(lock.locked.value)
-        now += 59_999
-        lock.tick()
-        assertFalse(lock.locked.value)
-        now += 2
+        now += 1
         lock.tick()
         assertTrue(lock.locked.value)
+    }
+
+    @Test fun anAppInUseWhenTheGraceEndsLocksAMinuteAfterTheLastTouch() {
+        lock.unlocked()
+        now += 4 * 60_000 + 30_000
+        lock.touched()
+        now += 30_000
+        lock.tick()
+        assertFalse(lock.locked.value)
+        now += 29_999
+        lock.tick()
+        assertFalse(lock.locked.value)
+        now += 1
+        lock.tick()
+        assertTrue(lock.locked.value)
+    }
+
+    @Test fun lengtheningTheGraceAfterItExpiredDoesNotReopenIt() {
+        lock.unlocked()
+        now += 6 * 60_000
+        lock.touched()
+        graceMs = 15 * 60_000
+        lock.graceSettingChanged()
+        assertFalse(lock.withinGrace())
+    }
+
+    @Test fun switchingFromOffToFifteenDoesNotSkipTheNextCheck() {
+        graceMs = 0
+        lock.unlocked()
+        graceMs = 15 * 60_000
+        lock.graceSettingChanged()
+        assertFalse(lock.withinGrace())
+        lock.confirmed()
+        assertTrue(lock.withinGrace())
     }
 
     @Test fun lockingByHandEndsTheGrace() {

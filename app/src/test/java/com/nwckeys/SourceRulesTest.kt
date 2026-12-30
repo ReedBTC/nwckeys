@@ -70,8 +70,11 @@ class SourceRulesTest {
         assertEquals(emptyList<String>(), offenders(Regex("""com\.google\.zxing"""), except = setOf("QrCodes.kt")))
         // A scanned code goes through the same parser as a pasted one.
         val add = sources.single { it.name == "AddScreen.kt" }.readText()
-        assertTrue(add.contains("""flow.scanning = false
+        assertTrue(add.contains("""flow.clearAfterSaving = false
                             flow.read(text)"""))
+        // Changing the grace setting always ends the current period.
+        val root = sources.single { it.name == "AppRoot.kt" }.readText()
+        assertTrue(root.contains("onGraceChanged = graph.lock::graceSettingChanged"))
     }
 
     @Test fun leavingTheAppDropsWhatIsShownAndTheGracePeriodIsTheOnlySkip() {
@@ -84,6 +87,9 @@ class SourceRulesTest {
         }"""))
         val add = sources.single { it.name == "AddScreen.kt" }.readText()
         assertTrue(add.contains("lock.onLeave { flow.scanning = false }"))
+        // The QR dialog is its own window, above the focus cover, so it blanks itself.
+        val qr = sources.single { it.name == "QrDialog.kt" }.readText()
+        assertTrue(qr.contains("if (focused) QrImage("))
         // The only way past the fresh check is the grace period, and only ReAuth decides it.
         val reAuth = sources.single { it.name == "ReAuth.kt" }.readText()
         assertTrue(reAuth.contains("if (lock.withinGrace())"))

@@ -135,6 +135,7 @@ private fun UnlockedApp(graph: AppGraph, auth: AuthGateway, onStartOver: suspend
             SettingsScreen(
                 keyRing = graph.keyRing,
                 auth = auth,
+                onGraceChanged = graph.lock::graceSettingChanged,
                 onBack = { screen = Screen.List },
                 onStartOver = onStartOver,
             )

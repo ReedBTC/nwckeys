@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     keyRing: KeyRing,
     auth: AuthGateway,
+    onGraceChanged: () -> Unit,
     onBack: () -> Unit,
     onStartOver: suspend () -> Unit,
 ) {
@@ -157,7 +158,7 @@ fun SettingsScreen(
                         selected = graceMinutes == minutes,
                         onClick = {
                             scope.launch {
-                                if (!keyRing.setGraceMinutes(minutes)) message = "Couldn't save that setting."
+                                if (keyRing.setGraceMinutes(minutes)) onGraceChanged() else message = "Couldn't save that setting."
                             }
                         },
                         enabled = !busy,

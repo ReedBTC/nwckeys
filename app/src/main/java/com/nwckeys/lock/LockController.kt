@@ -50,6 +50,15 @@ class LockController(
         if (!_locked.value) lastCheckMs = nowMs()
     }
 
+    /**
+     * The grace setting changed. The period does not carry over: the next reveal, copy or
+     * QR code needs a fresh check, whatever the new setting, so lengthening it never
+     * turns an expired or switched-off grace period back on.
+     */
+    fun graceSettingChanged() {
+        lastCheckMs = null
+    }
+
     fun lock() {
         lastCheckMs = null
         away = false
@@ -110,13 +119,13 @@ class LockController(
 
     /**
      * Called about once a second while the app is on screen. Inside the grace period the
-     * idle limit does not apply; after it, the app locks after [idleLimitMs] without a touch,
-     * counted from whichever came later, the touch or the end of the grace period.
+     * idle limit does not apply. Outside it the app locks after [idleLimitMs] without a
+     * touch: at the end of the period if it has sat untouched, otherwise a minute after the
+     * last touch, so nobody is cut off mid-task.
      */
     fun tick() {
         if (_locked.value || withinGrace()) return
-        val graceEnd = lastCheckMs?.let { it + graceMs() } ?: 0L
-        if (nowMs() - maxOf(lastTouchMs, graceEnd) >= idleLimitMs) lock()
+        if (nowMs() - lastTouchMs >= idleLimitMs) lock()
     }
 
     companion object {
