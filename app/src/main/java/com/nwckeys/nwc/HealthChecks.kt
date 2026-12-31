@@ -17,7 +17,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
 /**
- * Runs health checks when the user asks for them, never on its own. Locking the app
+ * Runs health checks when the user asks for them, and once for a connection just saved
+ * (decision 21); never in the background or on a schedule. Locking the app
  * cancels every check in progress through [cancelAll], and a cancelled check stores
  * nothing.
  */

@@ -56,7 +56,8 @@ list of places to paste a replacement.
   grace period above). A revealed string or QR code hides again after 30
   seconds or when you leave the app; a copied one is flagged sensitive and the
   clipboard is cleared after 60.
-- **Health checks.** Per connection or all at once, and only when you tap. The
+- **Health checks.** Per connection or all at once when you tap, and once on
+  its own straight after a connection is saved, so the wallet sees it connect. The
   app asks the wallet three read-only questions over the connection's own
   relay: its details (`get_info`), its balance (`get_balance`) and its budget
   (`get_budget`), each only if the connection is allowed to ask it. The status

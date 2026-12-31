@@ -8,7 +8,7 @@ settled on **NWC Keys** the same day (decision 17 in `PLAN.md`; domain
 nwckeys.com). The repo is ReedBTC/nwckeys, but the folder on this box is still
 `~/nwcring`. The release key is in `~/.config/nwckeys/` (decision 18).
 
-**1.1.0 (QR codes both ways, grace period; decisions 19 and 20) built
+**1.1.0 (QR codes both ways, grace period, a check on save; decisions 19 to 21) built
 2026-12-30, awaiting Reed's test on the Pixel and his say-so to release.**
 **Status: 1.0.0 released on 2026-12-14**, on GitHub
 (github.com/ReedBTC/nwckeys/releases/tag/v1.0.0) and Zapstore

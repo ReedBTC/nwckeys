@@ -64,6 +64,7 @@ private class AddFlow(
     private val scope: CoroutineScope,
     private val clearClipboard: () -> Unit,
     private val onDone: () -> Unit,
+    private val onSaved: (id: String) -> Unit,
 ) {
     var parsed by mutableStateOf<ParsedConnection?>(null)
     var problem by mutableStateOf<ParseProblem?>(null)
@@ -100,10 +101,10 @@ private class AddFlow(
         busy = true
         error = null
         scope.launch {
-            when (vault.add(connection, name, purpose, walletLabel)) {
+            when (val result = vault.add(connection, name, purpose, walletLabel)) {
                 is AddResult.Saved -> {
                     if (clearAfterSaving) clearClipboard()
-                    onDone()
+                    onSaved(result.id)
                 }
 
                 AddResult.Locked -> fail("NWC Keys locked before it could save. Unlock and try again.")
@@ -121,7 +122,13 @@ private class AddFlow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddScreen(vault: Vault, lock: LockController, onDone: () -> Unit) {
+fun AddScreen(
+    vault: Vault,
+    lock: LockController,
+    onDone: () -> Unit,
+    /** Called once a connection is stored, with its id; the caller checks it straight away. */
+    onSaved: (id: String) -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val flow = remember {
@@ -130,6 +137,7 @@ fun AddScreen(vault: Vault, lock: LockController, onDone: () -> Unit) {
             scope = scope,
             clearClipboard = { clipboard(context)?.clearPrimaryClip() },
             onDone = onDone,
+            onSaved = onSaved,
         )
     }
     // Leaving the app turns the camera off; it never runs while the app is out of sight.

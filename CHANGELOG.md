@@ -11,6 +11,8 @@
 - A grace period after each PIN or fingerprint: no new check for a reveal,
   copy or QR code, and no lock on switching apps and coming back. 5 minutes by
   default; Off, 1, 5 or 15 minutes in Settings. Off keeps the 1.0 behaviour.
+- Saving a new connection runs one health check on it straight away, so the
+  wallet (Alby Hub, for one) shows it as connected without a second tap.
 
 ### Changed
 

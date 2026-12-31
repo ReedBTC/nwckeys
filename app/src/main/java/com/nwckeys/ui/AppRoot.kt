@@ -127,7 +127,17 @@ private fun UnlockedApp(graph: AppGraph, auth: AuthGateway, onStartOver: suspend
 
         Screen.Add -> {
             BackHandler { screen = Screen.List }
-            AddScreen(vault = graph.vault, lock = graph.lock, onDone = { screen = Screen.List })
+            AddScreen(
+                vault = graph.vault,
+                lock = graph.lock,
+                onDone = { screen = Screen.List },
+                // One check right after saving, so the wallet sees its first request and
+                // shows the connection as connected (decision 21).
+                onSaved = { id ->
+                    screen = Screen.List
+                    graph.checks.check(id)
+                },
+            )
         }
 
         Screen.Settings -> {
