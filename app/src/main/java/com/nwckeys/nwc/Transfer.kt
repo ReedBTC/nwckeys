@@ -4,8 +4,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
+import java.util.Base64
 import java.util.zip.CRC32
-import kotlin.random.Random
+import java.util.zip.DataFormatException
+import java.util.zip.Deflater
+import java.util.zip.Inflater
 
 /**
  * One connection as it travels from one phone to another (decision 22): the connection
@@ -28,18 +32,26 @@ class TransferItem(
  * turn. Nothing is encrypted; the codes are protected by being shown briefly, on the
  * owner's own screen. Pure Kotlin, so it is tested without a phone.
  *
- * Each code is `NWCKEYS-TRANSFER:1:<set>:<index>:<total>:<crc>:<chunk>`. `set` is a random
- * id shared by the codes of one transfer, `crc` the CRC32 of the whole payload, and the
- * payload (a JSON list) is pure ASCII, so no QR reader can misread its characters.
+ * Each code is `NWCKEYS-TRANSFER:1:<index>:<total>:<crc>:<chunk>`. The payload is the JSON
+ * list, compressed and written in base64url, so it is pure ASCII and no QR reader can
+ * misread its characters; `crc` is the CRC32 of that payload. The same connections always
+ * make the same codes, so showing them again after a timeout lets a half-finished scan
+ * carry on.
  */
 object Transfer {
     const val PREFIX = "NWCKEYS-TRANSFER:1:"
 
-    /** Characters of payload per code: small enough that a phone reads the code off another phone's screen. */
-    const val CHUNK = 900
+    /**
+     * Characters of payload per code: a version-16 code or smaller, which a phone camera
+     * reads off another phone's screen (a full-size version 22 did not, in simulation).
+     */
+    const val CHUNK = 480
 
     /** More codes than this is not a transfer this app made. */
-    const val MAX_PARTS = 40
+    const val MAX_PARTS = 99
+
+    /** A payload that inflates past this is not one this app made. */
+    private const val MAX_JSON = 1 shl 20
 
     @Serializable
     private class Wire(
@@ -54,22 +66,53 @@ object Transfer {
 
     fun isPart(text: String): Boolean = text.startsWith(PREFIX)
 
-    /** The texts of the QR codes that carry [items], in order. Empty when there is nothing to send. */
-    fun encode(items: List<TransferItem>, random: Random = Random.Default): List<String> {
+    /**
+     * The texts of the QR codes that carry [items], in order. Empty when there is nothing to
+     * send, null when there is too much for one transfer.
+     */
+    fun encode(items: List<TransferItem>): List<String>? {
         if (items.isEmpty()) return emptyList()
         val wire = items.map { Wire(it.connection.reveal(), it.name, it.purpose, it.walletLabel, it.usedIn) }
-        val payload = asciiOnly(json.encodeToString(kotlinx.serialization.builtins.ListSerializer(Wire.serializer()), wire))
+        val text = json.encodeToString(kotlinx.serialization.builtins.ListSerializer(Wire.serializer()), wire)
+        val payload = Base64.getUrlEncoder().withoutPadding().encodeToString(deflate(text.toByteArray(Charsets.UTF_8)))
         val chunks = payload.chunked(CHUNK)
-        require(chunks.size <= MAX_PARTS) { "too many connections for one transfer" }
-        val set = random.nextLong().toULong().toString(16).padStart(16, '0')
+        if (chunks.size > MAX_PARTS) return null
         val crc = crc(payload)
-        return chunks.mapIndexed { i, chunk -> "$PREFIX$set:${i + 1}:${chunks.size}:$crc:$chunk" }
+        return chunks.mapIndexed { i, chunk -> "$PREFIX${i + 1}:${chunks.size}:$crc:$chunk" }
     }
 
-    /** JSON allows any character as \uXXXX, so everything past plain ASCII is written that way. */
-    private fun asciiOnly(text: String): String = buildString(text.length) {
-        for (ch in text) {
-            if (ch.code in 0x20..0x7e) append(ch) else append("\\u").append(ch.code.toString(16).padStart(4, '0'))
+    private fun deflate(bytes: ByteArray): ByteArray {
+        val deflater = Deflater(Deflater.BEST_COMPRESSION)
+        try {
+            deflater.setInput(bytes)
+            deflater.finish()
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(4096)
+            while (!deflater.finished()) out.write(buffer, 0, deflater.deflate(buffer))
+            return out.toByteArray()
+        } finally {
+            deflater.end()
+        }
+    }
+
+    /** Null if it is not a deflate stream or grows past [MAX_JSON]. */
+    private fun inflate(bytes: ByteArray): ByteArray? {
+        val inflater = Inflater()
+        try {
+            inflater.setInput(bytes)
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(4096)
+            while (!inflater.finished()) {
+                val n = inflater.inflate(buffer)
+                if (n == 0 && (inflater.needsInput() || inflater.needsDictionary())) return null
+                out.write(buffer, 0, n)
+                if (out.size() > MAX_JSON) return null
+            }
+            return out.toByteArray()
+        } catch (e: DataFormatException) {
+            return null
+        } finally {
+            inflater.end()
         }
     }
 
@@ -84,8 +127,11 @@ object Transfer {
         /** A code already scanned; nothing changed. */
         data object Repeat : Step
 
-        /** A code from a different transfer than the one begun; it was ignored. */
-        data object OtherSet : Step
+        /**
+         * A code from a different transfer than the one begun (the connections on the other
+         * phone changed): what was scanned so far is dropped and this one starts afresh.
+         */
+        data class StartedOver(val total: Int) : Step
 
         /** Not a transfer code this version can read. */
         data object Unreadable : Step
@@ -96,10 +142,10 @@ object Transfer {
 
     /**
      * Puts the codes of one transfer back together, in any order. Holds the parts in memory
-     * only; [clear] drops them (the Add screen does so when the app leaves the screen).
+     * only, until the transfer is complete, [clear] is called, or the Add screen closes
+     * (which it does when the app locks).
      */
     class Assembler {
-        private var set: String? = null
         private var total = 0
         private var crc = ""
         private val parts = HashMap<Int, String>()
@@ -108,7 +154,6 @@ object Transfer {
         val expected: Int get() = total
 
         fun clear() {
-            set = null
             total = 0
             crc = ""
             parts.clear()
@@ -116,29 +161,36 @@ object Transfer {
 
         fun add(text: String): Step {
             if (!isPart(text)) return Step.Unreadable
-            val fields = text.removePrefix(PREFIX).split(':', limit = 5)
-            if (fields.size != 5) return Step.Unreadable
-            val (partSet, indexText, totalText, partCrc, chunk) = fields
+            val fields = text.removePrefix(PREFIX).split(':', limit = 4)
+            if (fields.size != 4) return Step.Unreadable
+            val (indexText, totalText, partCrc, chunk) = fields
             val index = indexText.toIntOrNull() ?: return Step.Unreadable
             val count = totalText.toIntOrNull() ?: return Step.Unreadable
             if (count !in 1..MAX_PARTS || index !in 1..count || chunk.length > CHUNK) return Step.Unreadable
-            if (set == null) {
-                set = partSet
+            var startedOver = false
+            if (total != 0 && (count != total || partCrc != crc)) {
+                clear()
+                startedOver = true
+            }
+            if (total == 0) {
                 total = count
                 crc = partCrc
-            } else if (partSet != set || count != total || partCrc != crc) {
-                return Step.OtherSet
             }
             if (index in parts) return Step.Repeat
             parts[index] = chunk
-            if (parts.size < total) return Step.Progress(parts.size, total)
+            if (parts.size < total) return if (startedOver) Step.StartedOver(total) else Step.Progress(parts.size, total)
             val payload = (1..total).joinToString("") { parts.getValue(it) }
             if (crc(payload) != crc) {
                 clear()
                 return Step.Unreadable
             }
             val wire = try {
-                json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(Wire.serializer()), payload)
+                val bytes = inflate(Base64.getUrlDecoder().decode(payload))
+                if (bytes == null) {
+                    clear()
+                    return Step.Unreadable
+                }
+                json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(Wire.serializer()), String(bytes, Charsets.UTF_8))
             } catch (e: SerializationException) {
                 clear()
                 return Step.Unreadable

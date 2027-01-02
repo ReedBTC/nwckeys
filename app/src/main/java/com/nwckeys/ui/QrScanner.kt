@@ -9,6 +9,8 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.requiredSize
@@ -25,6 +27,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.nwckeys.core.SafeLog
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -60,10 +63,24 @@ fun QrScanner(onFound: (String) -> Boolean, onFailed: () -> Unit, modifier: Modi
                         shape = viewfinder.shapeFor(request.resolution)
                         viewfinder.attach(request)
                     }
+                    // Frames near 1080p: the default (640 by 480) is too coarse for the dense codes
+                    // of a transfer shown on another phone's screen.
                     val analysis = ImageAnalysis.Builder()
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .setResolutionSelector(
+                            ResolutionSelector.Builder()
+                                .setResolutionStrategy(
+                                    ResolutionStrategy(Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER),
+                                )
+                                .build(),
+                        )
                         .build()
+                    var sized = false // Touched only on the worker thread.
                     analysis.setAnalyzer(worker) { image ->
+                        if (!sized) {
+                            sized = true
+                            SafeLog.event("scan_frames", "width" to image.width, "height" to image.height)
+                        }
                         val text = try {
                             val plane = image.planes[0]
                             val buffer = plane.buffer

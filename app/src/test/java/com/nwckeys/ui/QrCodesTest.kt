@@ -46,18 +46,19 @@ class QrCodesTest {
     }
 
     @Test fun aFullTransferCodeStaysEasyToReadOffAScreen() {
-        // The biggest code a transfer makes: a full chunk plus its header. Version 22 (105
-        // modules a side) at the lightest error correction; a phone reads that off another's screen.
+        // The biggest code a transfer makes: a full chunk plus its header. Version 16 (81
+        // modules a side) at the lightest error correction, which read reliably from simulated
+        // 720p and 1080p camera frames; version 22 did not.
         val items = (1..20).map { n ->
             com.nwckeys.nwc.TransferItem(
                 com.nwckeys.nwc.SecretText(madeUp.replace("ab".repeat(32), "%02x".format(n).repeat(32))),
                 "A long name for connection number $n", "Some notes about it", "Alby Hub", listOf("Fountain", "Damus"),
             )
         }
-        val code = com.nwckeys.nwc.Transfer.encode(items).first()
+        val code = com.nwckeys.nwc.Transfer.encode(items)!!.first()
         val matrix = QrCodes.encode(code, dense = true)!!
         val version = (matrix.size - 17) / 4
-        assertTrue("version $version", version <= 22)
+        assertTrue("version $version", version <= 16)
         val (pixels, side, stride) = render(matrix, scale = 3)
         assertEquals(code, QrCodes.decode(pixels, side, side, stride))
     }

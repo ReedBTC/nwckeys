@@ -102,8 +102,9 @@ private class AddFlow(
                 false
             }
             Transfer.Step.Repeat -> false
-            Transfer.Step.OtherSet -> {
-                transferNote = "That code is from a different transfer. Keep scanning this one, or start again."
+            is Transfer.Step.StartedOver -> {
+                transferNote = "The other phone's codes changed, so this starts over: read code 1 of ${step.total}. " +
+                    "Point the camera at the next one."
                 false
             }
             Transfer.Step.Unreadable -> {

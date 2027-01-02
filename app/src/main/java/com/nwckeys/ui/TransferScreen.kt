@@ -86,9 +86,9 @@ fun TransferScreen(
                             error = "There are no connections to move."
                             return@launch
                         }
-                        val matrices = Transfer.encode(result.items).map { QrCodes.encode(it, dense = true) }
-                        if (matrices.any { it == null }) {
-                            error = "These connections are too long to show as QR codes."
+                        val matrices = Transfer.encode(result.items)?.map { QrCodes.encode(it, dense = true) }
+                        if (matrices == null || matrices.any { it == null }) {
+                            error = "There are too many connections, or they are too long, to show as QR codes."
                         } else {
                             index = 0
                             codes = matrices.filterNotNull()
