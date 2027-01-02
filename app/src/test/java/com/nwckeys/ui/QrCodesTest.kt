@@ -3,6 +3,7 @@ package com.nwckeys.ui
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QrCodesTest {
@@ -42,6 +43,23 @@ class QrCodesTest {
         val (pixels, side, stride) = render(matrix, scale = 3)
         val trimmed = pixels.copyOf(stride * (side - 1) + side)
         assertEquals(madeUp, QrCodes.decode(trimmed, side, side, stride))
+    }
+
+    @Test fun aFullTransferCodeStaysEasyToReadOffAScreen() {
+        // The biggest code a transfer makes: a full chunk plus its header. Version 22 (105
+        // modules a side) at the lightest error correction; a phone reads that off another's screen.
+        val items = (1..20).map { n ->
+            com.nwckeys.nwc.TransferItem(
+                com.nwckeys.nwc.SecretText(madeUp.replace("ab".repeat(32), "%02x".format(n).repeat(32))),
+                "A long name for connection number $n", "Some notes about it", "Alby Hub", listOf("Fountain", "Damus"),
+            )
+        }
+        val code = com.nwckeys.nwc.Transfer.encode(items).first()
+        val matrix = QrCodes.encode(code, dense = true)!!
+        val version = (matrix.size - 17) / 4
+        assertTrue("version $version", version <= 22)
+        val (pixels, side, stride) = render(matrix, scale = 3)
+        assertEquals(code, QrCodes.decode(pixels, side, side, stride))
     }
 
     @Test fun noCodeMeansNull() {

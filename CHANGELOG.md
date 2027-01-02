@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.0] - unreleased
+
+### Added
+
+- Move to another phone: Settings shows every connection, with its name,
+  wallet, notes and "used in" list, as a few QR codes, and NWC Keys on the
+  other phone scans them from Add connection, in any order. A fresh PIN or
+  fingerprint is asked for every time. Connections already on the other phone
+  are skipped, and each new one is checked once.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

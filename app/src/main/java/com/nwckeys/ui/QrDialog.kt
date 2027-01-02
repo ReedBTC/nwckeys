@@ -62,7 +62,7 @@ fun QrDialog(matrix: QrMatrix, secondsLeft: Int, onClose: () -> Unit) {
 }
 
 @Composable
-private fun QrImage(matrix: QrMatrix, modifier: Modifier) {
+internal fun QrImage(matrix: QrMatrix, modifier: Modifier) {
     Canvas(modifier) {
         val quiet = 4
         val cells = matrix.size + quiet * 2

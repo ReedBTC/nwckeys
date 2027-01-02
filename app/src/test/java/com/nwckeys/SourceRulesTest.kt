@@ -71,7 +71,10 @@ class SourceRulesTest {
         // A scanned code goes through the same parser as a pasted one.
         val add = sources.single { it.name == "AddScreen.kt" }.readText()
         assertTrue(add.contains("""flow.clearAfterSaving = false
-                            flow.read(text)"""))
+                                flow.read(text)"""))
+        // Transfer codes go through the same parser too, one connection at a time.
+        val transfer = sources.single { it.name == "Transfer.kt" }.readText()
+        assertTrue(transfer.contains("when (val parsed = ConnectionStringParser.parse(w.connection))"))
         // Changing the grace setting always ends the current period.
         val root = sources.single { it.name == "AppRoot.kt" }.readText()
         assertTrue(root.contains("onGraceChanged = graph.lock::graceSettingChanged"))
@@ -91,6 +94,15 @@ class SourceRulesTest {
         val qr = sources.single { it.name == "QrDialog.kt" }.readText()
         assertTrue(qr.contains("if (focused) QrImage("))
         // The only way past the fresh check is the grace period, and only ReAuth decides it.
+        // Moving every connection to another phone always asks, grace period or not, and its
+        // codes go when the app leaves the screen.
+        val move = sources.single { it.name == "TransferScreen.kt" }.readText()
+        assertTrue(move.contains("reAuth.requireFresh("))
+        assertFalse(move.contains("reAuth.require("))
+        assertTrue(move.contains("""val remove = onLeave {
+            codes = null
+        }"""))
+        assertEquals(emptyList<String>(), offenders(Regex("""exportAll\("""), except = setOf("Vault.kt", "TransferScreen.kt")))
         val reAuth = sources.single { it.name == "ReAuth.kt" }.readText()
         assertTrue(reAuth.contains("if (lock.withinGrace())"))
         assertEquals(emptyList<String>(), offenders(Regex("""withinGrace\(\)"""), except = setOf("ReAuth.kt", "LockController.kt")))

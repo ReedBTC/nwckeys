@@ -292,4 +292,57 @@ class VaultTest {
         assertEquals(987_654_321L, kept.budgetTotalMsat)
         assertEquals(5L, kept.readAtMs)
     }
+
+    private fun transferItem(connection: String, name: String) =
+        com.nwckeys.nwc.TransferItem(com.nwckeys.nwc.SecretText(connection), name, "notes", "Alby Hub", listOf("Damus", "Fountain"))
+
+    @Test fun exportsEveryConnectionWithItsWordsAndOnlyWhileUnlocked() = scope.runTest {
+        val vault = vault()
+        vault.load()
+        vault.add(parsed, "Zaps", "Zapping", "Alby Hub")
+        vault.setUsedIn(vault.connections.value.single().id, listOf("Damus"))
+        val ready = vault.exportAll() as ExportResult.Ready
+        val item = ready.items.single()
+        assertEquals(text, item.connection.reveal())
+        assertEquals("Zaps", item.name)
+        assertEquals(listOf("Damus"), item.usedIn)
+        key = null
+        assertEquals(ExportResult.Locked, vault.exportAll())
+    }
+
+    @Test fun importAddsNewConnectionsAndSkipsOnesAlreadyHere() = scope.runTest {
+        val vault = vault()
+        vault.load()
+        vault.add(parsed, "Zaps", "", "")
+        val other = text.replace(secret, "c3".repeat(32))
+        val result = vault.addAll(
+            listOf(transferItem(text, "Same as saved"), transferItem(other, "New one"), transferItem(other, "New one twice")),
+        ) as ImportResult.Done
+        assertEquals(1, result.added.size)
+        assertEquals(2, result.skipped)
+        val saved = vault.connections.value.last()
+        assertEquals("New one", saved.name)
+        assertEquals(listOf("Damus", "Fountain"), saved.usedIn)
+        assertEquals(other, String(cipher.open(saved.sealed, saved.id)))
+        // Scanning the same transfer again adds nothing.
+        val again = vault.addAll(listOf(transferItem(other, "New one"))) as ImportResult.Done
+        assertEquals(0, again.added.size)
+        assertEquals(2, vault.connections.value.size)
+        // And it survives a restart.
+        val reopened = vault()
+        reopened.load()
+        assertEquals(2, reopened.connections.value.size)
+    }
+
+    @Test fun importHoldsNamesToTheUsualLimitsAndRefusesWhileLocked() = scope.runTest {
+        val vault = vault()
+        vault.load()
+        val result = vault.addAll(listOf(transferItem(text, "x".repeat(500)), transferItem(text.replace(secret, "d4".repeat(32)), "  "))) as ImportResult.Done
+        assertEquals(2, result.added.size)
+        assertEquals(Vault.MAX_NAME, vault.connections.value[0].name.length)
+        assertEquals("Imported connection", vault.connections.value[1].name)
+        key = null
+        assertEquals(ImportResult.Locked, vault.addAll(listOf(transferItem(text.replace(secret, "e5".repeat(32)), "x"))))
+        assertEquals(2, vault.connections.value.size)
+    }
 }

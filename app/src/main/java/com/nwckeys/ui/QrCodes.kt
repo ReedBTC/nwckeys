@@ -25,15 +25,18 @@ class QrMatrix(val size: Int, private val dark: BooleanArray) {
  * comes out. Callers treat the text as a secret.
  */
 object QrCodes {
-    /** Null if the text is too long for a QR code. */
-    fun encode(text: String): QrMatrix? {
+    /**
+     * Null if the text is too long for a QR code. [dense] uses the lightest error correction,
+     * for the transfer codes, which are read off a clean screen and carry the most text.
+     */
+    fun encode(text: String, dense: Boolean = false): QrMatrix? {
         val bits = try {
             QRCodeWriter().encode(
                 text,
                 BarcodeFormat.QR_CODE,
                 0,
                 0,
-                mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 0),
+                mapOf(EncodeHintType.ERROR_CORRECTION to if (dense) ErrorCorrectionLevel.L else ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 0),
             )
         } catch (e: WriterException) {
             return null

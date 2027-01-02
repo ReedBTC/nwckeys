@@ -27,6 +27,8 @@ private sealed interface Screen {
 
     data object Settings : Screen
 
+    data object Transfer : Screen
+
     data class Detail(val id: String) : Screen
 }
 
@@ -137,6 +139,8 @@ private fun UnlockedApp(graph: AppGraph, auth: AuthGateway, onStartOver: suspend
                     screen = Screen.List
                     graph.checks.check(id)
                 },
+                // The same for every connection brought over from another phone (decision 22).
+                onImported = { ids -> ids.forEach(graph.checks::check) },
             )
         }
 
@@ -146,8 +150,19 @@ private fun UnlockedApp(graph: AppGraph, auth: AuthGateway, onStartOver: suspend
                 keyRing = graph.keyRing,
                 auth = auth,
                 onGraceChanged = graph.lock::graceSettingChanged,
+                onTransfer = { screen = Screen.Transfer },
                 onBack = { screen = Screen.List },
                 onStartOver = onStartOver,
+            )
+        }
+
+        Screen.Transfer -> {
+            BackHandler { screen = Screen.Settings }
+            TransferScreen(
+                vault = graph.vault,
+                reAuth = reAuth,
+                onLeave = graph.lock::onLeave,
+                onBack = { screen = Screen.Settings },
             )
         }
 

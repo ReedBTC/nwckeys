@@ -8,6 +8,7 @@ import com.nwckeys.nwc.ParseResult
 import com.nwckeys.nwc.ParsedConnection
 import com.nwckeys.nwc.Reading
 import com.nwckeys.nwc.SecretText
+import com.nwckeys.nwc.TransferItem
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,6 +31,23 @@ sealed interface AddResult {
     data object InvalidName : AddResult
 
     data object Failed : AddResult
+}
+
+sealed interface ExportResult {
+    class Ready(val items: List<TransferItem>) : ExportResult
+
+    data object Locked : ExportResult
+
+    data object Unreadable : ExportResult
+}
+
+sealed interface ImportResult {
+    /** [added] ids were stored; [skipped] were already here. */
+    class Done(val added: List<String>, val skipped: Int) : ImportResult
+
+    data object Locked : ImportResult
+
+    data object Failed : ImportResult
 }
 
 sealed interface EditResult {
@@ -147,6 +165,102 @@ class Vault(
             }
         }
     }
+
+    /**
+     * Decrypts every connection, with its words, for the phone-to-phone transfer (decision 22).
+     * The caller has just run a fresh PIN or fingerprint check and shows the result as QR
+     * codes only; nothing here is kept.
+     */
+    suspend fun exportAll(): ExportResult = withContext(io) {
+        mutex.withLock {
+            try {
+                val items = _connections.value.map { entry ->
+                    val plain = cipher.open(entry.sealed, entry.id)
+                    val text = String(plain, Charsets.UTF_8)
+                    plain.fill(0)
+                    TransferItem(SecretText(text), entry.name, entry.purpose, entry.walletLabel, entry.usedIn)
+                }
+                note("transfer_out", listOf("count" to items.size))
+                ExportResult.Ready(items)
+            } catch (e: VaultLockedException) {
+                ExportResult.Locked
+            } catch (e: UnreadableSecretException) {
+                ExportResult.Unreadable
+            }
+        }
+    }
+
+    /**
+     * Stores the connections scanned from another phone in one write. A connection already
+     * here (the same wallet key and secret) is skipped, so scanning a transfer twice adds
+     * nothing. Names and labels are held to the same limits as typed ones.
+     */
+    suspend fun addAll(items: List<TransferItem>): ImportResult = withContext(io) {
+        mutex.withLock {
+            if (_state.value != VaultState.READY) return@withLock ImportResult.Failed
+            val plains = ArrayList<ByteArray>()
+            try {
+                val seen = HashSet<String>()
+                for (entry in _connections.value) {
+                    val plain = try {
+                        cipher.open(entry.sealed, entry.id).also(plains::add)
+                    } catch (e: UnreadableSecretException) {
+                        continue // A damaged entry cannot match anything; it does not stop the rest.
+                    }
+                    identity(String(plain, Charsets.UTF_8))?.let(seen::add)
+                }
+                val added = ArrayList<StoredConnection>()
+                var skipped = 0
+                for (item in items) {
+                    val parsed = (ConnectionStringParser.parse(item.connection.reveal()) as? ParseResult.Ok)?.connection
+                    if (parsed == null) {
+                        skipped++
+                        continue
+                    }
+                    if (!seen.add(parsed.walletPubkey + ":" + parsed.secret.reveal())) {
+                        skipped++
+                        continue
+                    }
+                    val id = newId()
+                    val plain = parsed.original.reveal().toByteArray(Charsets.UTF_8).also(plains::add)
+                    val sealed = cipher.seal(plain, id)
+                    val readBack = cipher.open(sealed, id).also(plains::add)
+                    if (!readBack.contentEquals(plain)) return@withLock ImportResult.Failed
+                    val name = item.name.trim().take(MAX_NAME).ifEmpty { "Imported connection" }
+                    added += StoredConnection(
+                        id = id,
+                        name = name,
+                        purpose = item.purpose.trim().take(MAX_PURPOSE),
+                        walletLabel = item.walletLabel.trim().take(MAX_NAME),
+                        walletPubkey = parsed.walletPubkey,
+                        relays = parsed.relays,
+                        lud16 = parsed.lud16,
+                        usedIn = item.usedIn.map { it.trim().take(MAX_LABEL) }.filter { it.isNotEmpty() }.distinct().take(MAX_USED_IN),
+                        addedAtMs = nowMs(),
+                        sealed = sealed,
+                    )
+                }
+                if (added.isNotEmpty()) {
+                    val updated = _connections.value + added
+                    store.save(VaultFile(connections = updated))
+                    _connections.value = updated
+                }
+                note("transfer_in", listOf("added" to added.size, "skipped" to skipped))
+                ImportResult.Done(added.map { it.id }, skipped)
+            } catch (e: VaultLockedException) {
+                ImportResult.Locked
+            } catch (e: UnreadableSecretException) {
+                ImportResult.Failed
+            } catch (e: IOException) {
+                ImportResult.Failed
+            } finally {
+                plains.forEach { it.fill(0) }
+            }
+        }
+    }
+
+    private fun identity(connection: String): String? =
+        (ConnectionStringParser.parse(connection) as? ParseResult.Ok)?.connection?.let { it.walletPubkey + ":" + it.secret.reveal() }
 
     /** Changes the words around a connection. The secret is not touched. */
     suspend fun edit(id: String, name: String, purpose: String, walletLabel: String): EditResult = withContext(io) {

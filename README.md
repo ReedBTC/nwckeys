@@ -64,6 +64,11 @@ list of places to paste a replacement.
   is reported honestly: a wallet that says nothing is shown as "No answer",
   never as "Revoked", because an offline wallet and a revoked connection look
   the same from outside.
+- **Move to another phone.** Settings, Move to another phone shows every
+  connection as a few QR codes, after a fresh fingerprint or PIN, the way
+  two-factor apps move their accounts; NWC Keys on the new phone scans them
+  from Add connection. The codes are unencrypted, so show them in private.
+  There is no backup file.
 - **No screenshots.** Screenshots, screen recording and the recent-apps preview
   show nothing.
 

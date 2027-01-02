@@ -34,6 +34,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,6 +53,9 @@ import com.nwckeys.nwc.ParseResult
 import com.nwckeys.nwc.ParsedConnection
 import com.nwckeys.vault.AddResult
 import com.nwckeys.vault.Vault
+import com.nwckeys.vault.ImportResult
+import com.nwckeys.nwc.Transfer
+import com.nwckeys.nwc.TransferItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -65,6 +69,7 @@ private class AddFlow(
     private val clearClipboard: () -> Unit,
     private val onDone: () -> Unit,
     private val onSaved: (id: String) -> Unit,
+    private val onImported: (ids: List<String>) -> Unit,
 ) {
     var parsed by mutableStateOf<ParsedConnection?>(null)
     var problem by mutableStateOf<ParseProblem?>(null)
@@ -79,6 +84,72 @@ private class AddFlow(
     var error by mutableStateOf<String?>(null)
     var scanning by mutableStateOf(false)
     var cameraNote by mutableStateOf<String?>(null)
+
+    /** A transfer from another phone (decision 22): the codes so far, then what they carried. */
+    private val assembler = Transfer.Assembler()
+    var transferNote by mutableStateOf<String?>(null)
+    var transferItems by mutableStateOf<List<TransferItem>?>(null)
+    var transferBad by mutableIntStateOf(0)
+    var importedNote by mutableStateOf<String?>(null)
+
+    /** One scanned transfer code. True once the camera can stop. */
+    fun readPart(text: String): Boolean {
+        error = null
+        problem = null
+        return when (val step = assembler.add(text)) {
+            is Transfer.Step.Progress -> {
+                transferNote = "Read code ${step.have} of ${step.total}. Point the camera at the next one."
+                false
+            }
+            Transfer.Step.Repeat -> false
+            Transfer.Step.OtherSet -> {
+                transferNote = "That code is from a different transfer. Keep scanning this one, or start again."
+                false
+            }
+            Transfer.Step.Unreadable -> {
+                assembler.clear()
+                transferNote = "That transfer couldn't be read. Show the codes again on the other phone and rescan."
+                false
+            }
+            is Transfer.Step.Complete -> {
+                scanning = false
+                transferNote = null
+                transferBad = step.bad
+                transferItems = step.items
+                true
+            }
+        }
+    }
+
+    fun restartTransfer() {
+        assembler.clear()
+        transferItems = null
+        transferNote = null
+        transferBad = 0
+    }
+
+    fun importAll() {
+        val items = transferItems ?: return
+        busy = true
+        error = null
+        scope.launch {
+            when (val result = vault.addAll(items)) {
+                is ImportResult.Done -> {
+                    transferItems = null
+                    busy = false
+                    val added = result.added.size
+                    importedNote = buildString {
+                        append(if (added == 1) "Added 1 connection." else "Added $added connections.")
+                        if (result.skipped > 0) append(" ${result.skipped} ${if (result.skipped == 1) "was" else "were"} already here.")
+                        if (added > 0) append(" Each is being checked now.")
+                    }
+                    onImported(result.added)
+                }
+                ImportResult.Locked -> fail("NWC Keys locked before it could save. Unlock and scan again.")
+                ImportResult.Failed -> fail("Could not save. Nothing was stored.")
+            }
+        }
+    }
 
     fun read(text: String?) {
         error = null
@@ -128,6 +199,8 @@ fun AddScreen(
     onDone: () -> Unit,
     /** Called once a connection is stored, with its id; the caller checks it straight away. */
     onSaved: (id: String) -> Unit,
+    /** Called once a transfer is stored, with the new ids; the caller checks them too. */
+    onImported: (ids: List<String>) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -138,6 +211,7 @@ fun AddScreen(
             clearClipboard = { clipboard(context)?.clearPrimaryClip() },
             onDone = onDone,
             onSaved = onSaved,
+            onImported = onImported,
         )
     }
     // Leaving the app turns the camera off; it never runs while the app is out of sight.
@@ -192,12 +266,28 @@ fun AddScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (flow.parsed == null) {
+            if (flow.importedNote != null) {
+                Text(flow.importedNote.orEmpty())
+                Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Done") }
+            } else if (flow.transferItems != null) {
+                TransferSummary(flow.transferItems.orEmpty(), flow.transferBad)
+                flow.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Button(
+                    onClick = { flow.importAll() },
+                    enabled = !flow.busy && flow.transferItems.orEmpty().isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    val n = flow.transferItems.orEmpty().size
+                    Text(if (n == 1) "Add 1 connection" else "Add $n connections")
+                }
+                OutlinedButton(onClick = { flow.restartTransfer() }, enabled = !flow.busy) { Text("Start again") }
+            } else if (flow.parsed == null) {
                 Text(
                     "In your wallet, create or open a connection and copy its connection string. " +
                         "Then paste it below, let NWC Keys read it from the clipboard, or scan the " +
                         "wallet's QR code. It is shown as dots and kept away from the keyboard's " +
-                        "suggestions and history.",
+                        "suggestions and history. To bring everything over from another phone, open " +
+                        "Settings there, choose Move to another phone, and scan its codes here.",
                 )
                 // A password-style field: the keyboard is told not to learn from it, suggest for
                 // it, or show it. Nobody types one of these by hand; this is a second way to paste.
@@ -224,13 +314,18 @@ fun AddScreen(
                     Text("Read it from the clipboard")
                 }
                 if (flow.scanning) {
-                    Text("Point the camera at the wallet's connection QR code.")
+                    Text(flow.transferNote ?: "Point the camera at the wallet's connection QR code, or the other phone's transfer codes.")
                     QrScanner(
                         onFound = { text ->
-                            flow.scanning = false
-                            // Nothing was copied, so there is no clipboard to clear afterwards.
-                            flow.clearAfterSaving = false
-                            flow.read(text)
+                            if (Transfer.isPart(text)) {
+                                flow.readPart(text)
+                            } else {
+                                flow.scanning = false
+                                // Nothing was copied, so there is no clipboard to clear afterwards.
+                                flow.clearAfterSaving = false
+                                flow.read(text)
+                                true
+                            }
                         },
                         onFailed = {
                             flow.scanning = false
@@ -296,6 +391,32 @@ fun AddScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Save") }
             }
+        }
+    }
+}
+
+@Composable
+private fun TransferSummary(items: List<TransferItem>, bad: Int) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                if (items.size == 1) "1 connection from the other phone" else "${items.size} connections from the other phone",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            items.forEach { Text("• " + it.name.ifBlank { "Unnamed" }) }
+            if (bad > 0) {
+                Text(
+                    "$bad more could not be read and will be left out.",
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Text(
+                "Connections already on this phone are skipped. Secrets: present, hidden.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

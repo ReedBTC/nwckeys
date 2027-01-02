@@ -180,6 +180,17 @@ lock entirely (setting it to "none" or "swipe") destroys the key and with it
 the vault.** Changing your PIN, or adding a fingerprint, does not. This is
 deliberate: the alternative is a key that survives without a lock screen.
 
+**Move to another phone** (1.2, decision 22) is the one way to carry
+connections over, and it is done by hand with both phones in front of you:
+the old phone shows every connection as a few QR codes and the new one scans
+them. The codes are not encrypted. Anyone who sees or photographs them in
+those moments gets every connection, up to each one's budget; that is Show QR
+for every connection at once. Against that: a fresh PIN or fingerprint every
+time, with no grace period; screenshots blocked; a blank tile in recent apps;
+the codes drop when the app leaves the screen and hide after two minutes; and
+nothing is written anywhere. It is not a backup. A lost or broken phone still
+means a new phone that starts empty.
+
 ### A bug in the app
 
 The plausible bugs, and what stands in front of each:

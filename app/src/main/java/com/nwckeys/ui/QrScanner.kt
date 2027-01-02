@@ -31,11 +31,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * The camera, used for one thing: reading a QR code on the Add screen. The only file that
  * touches the camera. Frames are looked at in memory, one at a time, and dropped; nothing
- * is photographed, recorded or saved. The camera stops the moment a code is read, the
- * screen closes, or the app leaves the screen.
+ * is photographed, recorded or saved. The camera stops once [onFound] says it has what it
+ * needs (it returns true), when the screen closes, or when the app leaves the screen. Until
+ * then each new code is passed on once; the same code held in view is not passed again.
  */
 @Composable
-fun QrScanner(onFound: (String) -> Unit, onFailed: () -> Unit, modifier: Modifier = Modifier) {
+fun QrScanner(onFound: (String) -> Boolean, onFailed: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val found by rememberUpdatedState(onFound)
@@ -47,6 +48,7 @@ fun QrScanner(onFound: (String) -> Unit, onFailed: () -> Unit, modifier: Modifie
     DisposableEffect(owner) {
         val worker = Executors.newSingleThreadExecutor()
         val stopped = AtomicBoolean(false)
+        var last: String? = null // Touched only on the worker thread.
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener(
             {
@@ -70,10 +72,12 @@ fun QrScanner(onFound: (String) -> Unit, onFailed: () -> Unit, modifier: Modifie
                         } finally {
                             image.close()
                         }
-                        if (text != null && stopped.compareAndSet(false, true)) {
+                        if (text != null && text != last && !stopped.get()) {
+                            last = text
                             context.mainExecutor.execute {
-                                provider.unbindAll()
-                                found(text)
+                                if (!stopped.get() && found(text) && stopped.compareAndSet(false, true)) {
+                                    provider.unbindAll()
+                                }
                             }
                         }
                     }

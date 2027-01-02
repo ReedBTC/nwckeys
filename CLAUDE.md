@@ -8,6 +8,9 @@ settled on **NWC Keys** the same day (decision 17 in `PLAN.md`; domain
 nwckeys.com). The repo is ReedBTC/nwckeys, but the folder on this box is still
 `~/nwcring`. The release key is in `~/.config/nwckeys/` (decision 18).
 
+**1.2.0 (move to another phone by QR codes; decision 22) is on branch
+`transfer-1.2`, built 2027-01-02, awaiting Reed's two-phone test. 1.1.0 is
+commit `0577e92` on main; its APK is in `~/nwckeys-builds/`.**
 **1.1.0 (QR codes both ways, grace period, a check on save; decisions 19 to 21) built
 2026-12-30, awaiting Reed's test on the Pixel and his say-so to release.**
 **Status: 1.0.0 released on 2026-12-14**, on GitHub
@@ -68,7 +71,8 @@ around it.
 - **Unlock** by the app's own PIN (decision 9, 2026-10-08) or a fingerprint
   shortcut; the phone's PIN or pattern is never accepted. Again before revealing,
   copying or showing a secret as a QR code, and that check re-opens a locked
-  copy of the vault key. **Grace period** (decision 19, 2026-12-30): for the
+  copy of the vault key. Moving every connection to another phone (decision
+  22) asks every time, grace period or not. **Grace period** (decision 19, 2026-12-30): for the
   minutes set in Settings (Off, 1, 5 default, 15) after a check passes, that
   check is skipped and leaving the app does not lock it; only `ReAuth` and
   `LockController` decide this. Whatever is shown is dropped the moment the app
@@ -101,8 +105,12 @@ QR codes both ways were added in 1.1 (decision 20): the camera permission is
 the app's only runtime permission, the camera lives in `QrScanner.kt` only and
 never takes a photo or video, ZXing in `QrCodes.kt` only.
 
+Moving to another phone was added in 1.2 (decision 22): QR codes of every
+connection, unencrypted, behind `ReAuth.requireFresh` (never the grace
+period); `Transfer.kt` is the format. Reed ruled out a backup file.
+
 Not in the MVP unless Reed asks: wallet auto-identification, deep
-links to wallet pages, backup/export.
+links to wallet pages, a backup file.
 
 Milestones: **M0** the three planning docs → **M1** skeleton, app lock,
 encrypted storage, add/list/delete with parsing → **M2** detail screen, labels,
@@ -134,7 +142,8 @@ crypto appears outside the three cipher files; a PIN screen uses a text field;
 the paste field stops being a password field; the manifest asks for any
 permission beyond the fingerprint prompt, the internet and the camera; the
 camera or ZXing appears outside their one file, or anything could take a photo
-or video; a screen stops dropping what it shows on leaving; anything but `SecretClipboard.kt`
+or video; a screen stops dropping what it shows on leaving; the move to
+another phone stops asking fresh; anything but `SecretClipboard.kt`
 writes the clipboard; the revealed secret becomes selectable; the phone's
 device credential is ever allowed as an authenticator.
 **When Milestone 3 adds networking, replace its no-network rule with the

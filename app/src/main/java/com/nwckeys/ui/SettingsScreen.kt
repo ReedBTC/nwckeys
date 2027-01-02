@@ -46,6 +46,7 @@ fun SettingsScreen(
     keyRing: KeyRing,
     auth: AuthGateway,
     onGraceChanged: () -> Unit,
+    onTransfer: () -> Unit,
     onBack: () -> Unit,
     onStartOver: suspend () -> Unit,
 ) {
@@ -168,6 +169,16 @@ fun SettingsScreen(
                 }
             }
 
+            HorizontalDivider()
+
+            Text("Move to another phone", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Shows every connection as QR codes for NWC Keys on another phone to scan, " +
+                    "the way two-factor apps move their accounts.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onTransfer, enabled = !busy) { Text("Move to another phone") }
             HorizontalDivider()
 
             Text("Where the key lives", style = MaterialTheme.typography.titleMedium)

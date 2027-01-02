@@ -61,6 +61,17 @@ class ReAuth(
         ask(reason, passed)
     }
 
+    /**
+     * The same check, never skipped by the grace period: for handing over every connection
+     * at once (decision 22). Passing it starts the grace period again, like any check.
+     */
+    fun requireFresh(reason: String, onPassed: () -> Unit) {
+        ask(reason) {
+            lock.confirmed()
+            onPassed()
+        }
+    }
+
     private fun ask(reason: String, onPassed: () -> Unit) {
         if (keyRing.biometricEnabled.value && !keyRing.biometricNeedsRepair.value &&
             auth.biometrics() == BiometricAvailability.READY
